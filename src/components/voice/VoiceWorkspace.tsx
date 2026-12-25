@@ -85,7 +85,7 @@ const BANNER_CONFIG: Record<
     subtitleColor: "#eafff1",
     headline: "Your posts, ready to ship.",
     subtitle: "Grounded drafts for X, Reddit, LinkedIn & Instagram with live feed previews.",
-    sticker: "Zero AI Slop",
+    sticker: "4 Platforms",
     stickerBg: "#ff3b7f",
     stickerFg: "#ffffff",
     starColor: "#ffc83d",
@@ -109,7 +109,7 @@ const MARQUEE_ITEMS = [
   "Sarvam Dictate",
   "Sarvam 105B",
   "GitHub Codebase Analysis",
-  "Zero AI Slop",
+  "Platform-Native Copy",
   "No Login Required",
 ];
 
