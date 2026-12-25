@@ -1,0 +1,98 @@
+import { z } from "zod";
+import {
+  SARVAM_API_BASE,
+  SarvamApiError,
+  getSarvamAuthHeaders,
+  parseSarvamErrorResponse,
+} from "@/lib/sarvam/client";
+import type { DictateMode, DictateResult } from "@/types/dispatched";
+
+const DICTATE_ENDPOINT = `${SARVAM_API_BASE}/v2/dictate`;
+const DICTATE_TIMEOUT_MS = 25_000;
+
+const dictateResponseSchema = z.object({
+  request_id: z.string().default(""),
+  model: z.string().default("dictate"),
+  transcript: z.string().default(""),
+  text: z.string().default(""),
+  language_code: z.string().nullable().optional().default(null),
+  degraded: z.string().nullable().optional().default(null),
+});
+
+export interface TranscribeWithDictateInput {
+  file: Blob;
+  filename: string;
+  mimeType: string;
+  languageCode?: string;
+  mode?: DictateMode;
+}
+
+export async function transcribeWithDictate(
+  input: TranscribeWithDictateInput
+): Promise<DictateResult> {
+  const formData = new FormData();
+  const normalizedBlob = new Blob([await input.file.arrayBuffer()], {
+    type: input.mimeType || "audio/webm",
+  });
+
+  formData.append("file", normalizedBlob, input.filename || "voice-note.webm");
+  formData.append("language_code", input.languageCode || "auto");
+  formData.append("mode", input.mode || "transcribe");
+
+  const headers = getSarvamAuthHeaders();
+
+  let response: Response;
+  try {
+    response = await fetch(DICTATE_ENDPOINT, {
+      method: "POST",
+      headers,
+      body: formData,
+      signal: AbortSignal.timeout(DICTATE_TIMEOUT_MS),
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "TimeoutError") {
+      throw new SarvamApiError({
+        status: 504,
+        message: "Sarvam Dictate timed out. Try a shorter clip (under 30 seconds).",
+      });
+    }
+    throw new SarvamApiError({
+      status: 502,
+      message:
+        error instanceof Error
+          ? `Could not reach Sarvam Dictate: ${error.message}`
+          : "Could not reach Sarvam Dictate.",
+    });
+  }
+
+  if (!response.ok) {
+    throw await parseSarvamErrorResponse(
+      response,
+      `Sarvam Dictate request failed (${response.status}).`
+    );
+  }
+
+  const rawJson = await response.json();
+  const parsed = dictateResponseSchema.safeParse(rawJson);
+
+  if (!parsed.success) {
+    throw new SarvamApiError({
+      status: 502,
+      message: "Sarvam Dictate returned an unexpected response format.",
+      details: parsed.error.message,
+    });
+  }
+
+  const data = parsed.data;
+  const cleanedText = data.text.trim() || data.transcript.trim();
+
+  return {
+    requestId: data.request_id,
+    model: data.model,
+    transcript: data.transcript.trim(),
+    text: cleanedText,
+    languageCode: data.language_code ?? null,
+    degraded: data.degraded ?? null,
+    createdAt: new Date().toISOString(),
+  };
+}
