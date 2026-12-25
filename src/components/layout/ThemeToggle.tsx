@@ -1,15 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
-
-const OPTIONS = [
-  { value: "light", label: "Light", icon: Sun },
-  { value: "dark", label: "Dark", icon: Moon },
-  { value: "system", label: "System", icon: Monitor },
-] as const;
 
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
@@ -23,7 +17,7 @@ export function ThemeToggle() {
     return (
       <div
         aria-hidden="true"
-        className="h-8 w-[92px] rounded-lg border border-border bg-muted/40"
+        className="h-9 w-[72px] rounded-full border-2 border-[#2b140b]/30 bg-white/15"
       />
     );
   }
@@ -32,29 +26,38 @@ export function ThemeToggle() {
     <div
       role="group"
       aria-label="Color theme"
-      className="inline-flex items-center gap-0.5 rounded-lg border border-border bg-muted/40 p-0.5"
+      className="inline-flex items-center gap-0.5 rounded-full border-2 border-[#2b140b] bg-[#fff7e8] p-0.5 shadow-[2px_2px_0_#2b140b]"
     >
-      {OPTIONS.map(({ value, label, icon: Icon }) => {
-        const active = theme === value;
-        return (
-          <button
-            key={value}
-            type="button"
-            onClick={() => setTheme(value)}
-            aria-label={`${label} theme`}
-            aria-pressed={active}
-            title={`${label} theme`}
-            className={cn(
-              "inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors cursor-pointer",
-              active
-                ? "bg-card text-foreground shadow-xs border border-border/80"
-                : "text-muted-foreground hover:text-foreground border border-transparent"
-            )}
-          >
-            <Icon className="h-3.5 w-3.5" />
-          </button>
-        );
-      })}
+      <button
+        type="button"
+        onClick={() => setTheme("light")}
+        aria-label="Light theme"
+        aria-pressed={theme === "light"}
+        title="Bright Poster Mode"
+        className={cn(
+          "inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors cursor-pointer",
+          theme === "light"
+            ? "bg-[#ffc83d] text-[#2b140b]"
+            : "text-[#6b4534] hover:text-[#2b140b]"
+        )}
+      >
+        <Sun className="h-3.5 w-3.5" />
+      </button>
+      <button
+        type="button"
+        onClick={() => setTheme("dark")}
+        aria-label="Dark theme"
+        aria-pressed={theme === "dark"}
+        title="Espresso Dark Mode"
+        className={cn(
+          "inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors cursor-pointer",
+          theme === "dark"
+            ? "bg-[#2b140b] text-[#ffc83d]"
+            : "text-[#6b4534] hover:text-[#2b140b]"
+        )}
+      >
+        <Moon className="h-3.5 w-3.5" />
+      </button>
     </div>
   );
 }

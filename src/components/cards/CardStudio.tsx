@@ -32,24 +32,24 @@ const TEMPLATES: Array<{
   swatch: string;
 }> = [
   {
-    key: "sunburst",
-    label: "Sunburst",
-    swatch: "linear-gradient(135deg, #ff5b36, #ffc04d)",
+    key: "espresso",
+    label: "Cocoa Gold",
+    swatch: "linear-gradient(135deg, #5b2414 55%, #ffc83d 100%)",
   },
   {
-    key: "cobalt",
-    label: "Cobalt",
-    swatch: "linear-gradient(135deg, #1630d6, #6d8bff)",
+    key: "forest",
+    label: "Forest Zest",
+    swatch: "linear-gradient(135deg, #0b6b3a 55%, #c8f135 100%)",
   },
   {
-    key: "editorial",
-    label: "Editorial",
-    swatch: "linear-gradient(135deg, #faf6ee 65%, #f9572b 100%)",
+    key: "marigold",
+    label: "Sunburst Pop",
+    swatch: "linear-gradient(135deg, #ffc83d 60%, #ff3b7f 100%)",
   },
   {
-    key: "midnight",
-    label: "Midnight",
-    swatch: "linear-gradient(135deg, #0b0e17 50%, #5b7bff 100%)",
+    key: "cream",
+    label: "Berry Print",
+    swatch: "linear-gradient(135deg, #fff7e8 55%, #ff3b7f 100%)",
   },
 ];
 
@@ -73,7 +73,7 @@ export function CardStudio({
   onBack,
 }: CardStudioProps) {
   const [format, setFormat] = React.useState<CardFormat>("x-16-9");
-  const [template, setTemplate] = React.useState<CardTemplate>("sunburst");
+  const [template, setTemplate] = React.useState<CardTemplate>("espresso");
   const [activeSlideIdx, setActiveSlideIdx] = React.useState(0);
   const [selectedHeroImageId, setSelectedHeroImageId] = React.useState<string>("auto");
   const [slideImageMap, setSlideImageMap] = React.useState<Record<number, string>>({});
@@ -408,8 +408,8 @@ export function CardStudio({
           </CardContent>
         </Card>
 
-        {/* Dot-Grid Stage */}
-        <div className="studio-canvas-bg flex min-h-[440px] items-center justify-center overflow-hidden rounded-2xl border border-border p-6 lg:col-span-8">
+        {/* Bold Poster Preview Stage */}
+        <div className="pop-card studio-canvas-bg flex min-h-[440px] items-center justify-center overflow-hidden rounded-3xl p-6 lg:col-span-8">
           {format === "x-16-9" ? (
             <div className="relative aspect-[16/9] w-full max-w-[660px] overflow-hidden rounded-xl shadow-2xl">
               <div

@@ -1,6 +1,6 @@
 import * as React from "react";
 
-export type CardTemplate = "sunburst" | "cobalt" | "editorial" | "midnight";
+export type CardTemplate = "espresso" | "forest" | "marigold" | "cream";
 export type CardFormat = "x-16-9" | "carousel-4-5";
 
 export interface CardCanvasProps {
@@ -20,64 +20,84 @@ const PALETTES: Record<
   CardTemplate,
   {
     background: string;
-    fg: string;
-    muted: string;
+    headlineColor: string;
+    bodyColor: string;
     border: string;
     surface: string;
-    accent: string;
-    shadow: string;
     pillBg: string;
     pillFg: string;
-    topBar?: string;
+    starColor: string;
+    footerFg: string;
+    shadow: string;
   }
 > = {
-  sunburst: {
-    background: "linear-gradient(135deg, #ff5b36 0%, #ff8a2b 52%, #ffc04d 100%)",
-    fg: "#111318",
-    muted: "rgba(17, 19, 24, 0.78)",
-    border: "rgba(17, 19, 24, 0.16)",
+  espresso: {
+    background: "#5b2414",
+    headlineColor: "#ffc83d",
+    bodyColor: "#fff7e8",
+    border: "#2b140b",
     surface: "#ffffff",
-    accent: "#111318",
-    shadow: "0 28px 56px rgba(17, 19, 24, 0.22)",
-    pillBg: "rgba(17, 19, 24, 0.10)",
-    pillFg: "#111318",
+    pillBg: "#c8f135",
+    pillFg: "#2b140b",
+    starColor: "#ff3b7f",
+    footerFg: "#ffe4b8",
+    shadow: "8px 8px 0 #2b140b",
   },
-  cobalt: {
-    background: "linear-gradient(140deg, #1630d6 0%, #3b5bff 58%, #6d8bff 100%)",
-    fg: "#ffffff",
-    muted: "rgba(255, 255, 255, 0.84)",
-    border: "rgba(255, 255, 255, 0.24)",
-    surface: "#0f172a",
-    accent: "#fbbf24",
-    shadow: "0 28px 56px rgba(10, 20, 80, 0.36)",
-    pillBg: "rgba(255, 255, 255, 0.16)",
+  forest: {
+    background: "#0b6b3a",
+    headlineColor: "#c8f135",
+    bodyColor: "#fff7e8",
+    border: "#063b20",
+    surface: "#ffffff",
+    pillBg: "#ffc83d",
+    pillFg: "#2b140b",
+    starColor: "#ffc83d",
+    footerFg: "#d9f9e5",
+    shadow: "8px 8px 0 #063b20",
+  },
+  marigold: {
+    background: "#ffc83d",
+    headlineColor: "#2b140b",
+    bodyColor: "#4f2515",
+    border: "#2b140b",
+    surface: "#ffffff",
+    pillBg: "#ff3b7f",
     pillFg: "#ffffff",
+    starColor: "#0b6b3a",
+    footerFg: "#2b140b",
+    shadow: "8px 8px 0 #2b140b",
   },
-  editorial: {
-    background: "#faf6ee",
-    fg: "#0f172a",
-    muted: "#475569",
-    border: "#dfd7c8",
+  cream: {
+    background: "#fff7e8",
+    headlineColor: "#2b140b",
+    bodyColor: "#5b2414",
+    border: "#2b140b",
     surface: "#ffffff",
-    accent: "#f9572b",
-    shadow: "0 24px 48px rgba(15, 23, 42, 0.12)",
-    pillBg: "rgba(249, 87, 43, 0.12)",
-    pillFg: "#c83712",
-    topBar: "#f9572b",
-  },
-  midnight: {
-    background:
-      "radial-gradient(circle at 85% 15%, rgba(91,123,255,0.34), transparent 45%), radial-gradient(circle at 12% 88%, rgba(255,100,56,0.28), transparent 42%), #0b0e17",
-    fg: "#f8fafc",
-    muted: "#a9b5cc",
-    border: "rgba(148, 163, 184, 0.22)",
-    surface: "#141b2d",
-    accent: "#ff6438",
-    shadow: "0 28px 56px rgba(0, 0, 0, 0.50)",
-    pillBg: "rgba(255, 100, 56, 0.18)",
-    pillFg: "#ff9b7b",
+    pillBg: "#0b6b3a",
+    pillFg: "#fff7e8",
+    starColor: "#ff3b7f",
+    footerFg: "#5b2414",
+    shadow: "8px 8px 0 #2b140b",
   },
 };
+
+function PosterStar({ color, size }: { color: string; size: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 64 64"
+      fill="none"
+      aria-hidden="true"
+      style={{ flexShrink: 0 }}
+    >
+      <path
+        d="M32 2C34 20 44 30 62 32C44 34 34 44 32 62C30 44 20 34 2 32C20 30 30 20 32 2Z"
+        fill={color}
+      />
+    </svg>
+  );
+}
 
 export const CardCanvas = React.forwardRef<HTMLDivElement, CardCanvasProps>(
   (
@@ -111,40 +131,27 @@ export const CardCanvas = React.forwardRef<HTMLDivElement, CardCanvasProps>(
         style={{
           width: `${width}px`,
           height: `${height}px`,
-          background: p.background,
-          color: p.fg,
-          border: `1px solid ${p.border}`,
+          backgroundColor: p.background,
+          color: p.headlineColor,
+          border: `4px solid ${p.border}`,
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          padding: isWide ? "54px 62px" : "80px 76px",
+          padding: isWide ? "52px 60px" : "76px 72px",
           boxSizing: "border-box",
-          fontFamily: "var(--font-inter), ui-sans-serif, system-ui, sans-serif",
+          fontFamily: "var(--font-sans), ui-sans-serif, system-ui, sans-serif",
           position: "relative",
           overflow: "hidden",
         }}
       >
-        {p.topBar && (
-          <div
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              right: 0,
-              height: isWide ? "10px" : "14px",
-              background: p.topBar,
-            }}
-          />
-        )}
-
         {/* Top bar */}
         <div
           style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            borderBottom: `1px solid ${p.border}`,
             paddingBottom: isWide ? "20px" : "28px",
+            borderBottom: `2px solid ${p.border}33`,
           }}
         >
           <div
@@ -154,24 +161,17 @@ export const CardCanvas = React.forwardRef<HTMLDivElement, CardCanvasProps>(
               gap: "12px",
               backgroundColor: p.pillBg,
               color: p.pillFg,
+              border: `3px solid ${p.border}`,
               borderRadius: "9999px",
-              padding: isWide ? "8px 16px" : "10px 22px",
+              padding: isWide ? "8px 20px" : "10px 26px",
+              boxShadow: `3px 3px 0 ${p.border}`,
             }}
           >
             <span
               style={{
-                width: isWide ? "9px" : "12px",
-                height: isWide ? "9px" : "12px",
-                borderRadius: "9999px",
-                backgroundColor: p.accent,
-                display: "inline-block",
-              }}
-            />
-            <span
-              style={{
                 fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
-                fontSize: isWide ? "14px" : "18px",
-                fontWeight: 600,
+                fontSize: isWide ? "15px" : "19px",
+                fontWeight: 700,
                 letterSpacing: "0.06em",
                 textTransform: "uppercase",
               }}
@@ -180,16 +180,19 @@ export const CardCanvas = React.forwardRef<HTMLDivElement, CardCanvasProps>(
             </span>
           </div>
 
-          <span
-            style={{
-              fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
-              fontSize: isWide ? "16px" : "21px",
-              fontWeight: 500,
-              color: p.muted,
-            }}
-          >
-            {slideLabel || authorLabel?.trim() || "dispatched"}
-          </span>
+          <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
+            <PosterStar color={p.starColor} size={isWide ? 34 : 44} />
+            <span
+              style={{
+                fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
+                fontSize: isWide ? "18px" : "22px",
+                fontWeight: 700,
+                color: p.footerFg,
+              }}
+            >
+              {slideLabel || authorLabel?.trim() || "DISPATCHED"}
+            </span>
+          </div>
         </div>
 
         {/* Center content */}
@@ -199,10 +202,10 @@ export const CardCanvas = React.forwardRef<HTMLDivElement, CardCanvasProps>(
               display: "flex",
               flexDirection: "row",
               alignItems: "center",
-              gap: "46px",
+              gap: "44px",
               flex: 1,
-              paddingTop: "30px",
-              paddingBottom: "26px",
+              paddingTop: "28px",
+              paddingBottom: "24px",
             }}
           >
             <div
@@ -210,18 +213,20 @@ export const CardCanvas = React.forwardRef<HTMLDivElement, CardCanvasProps>(
                 flex: imageUrl ? "1.05" : "1",
                 display: "flex",
                 flexDirection: "column",
-                gap: "22px",
+                gap: "20px",
                 minWidth: 0,
               }}
             >
               <h2
                 style={{
-                  fontFamily: "var(--font-instrument-serif), Georgia, serif",
-                  fontSize: imageUrl ? "58px" : "78px",
-                  lineHeight: 1.03,
+                  fontFamily: "var(--font-anton), Impact, sans-serif",
+                  fontSize: imageUrl ? "58px" : "80px",
+                  lineHeight: 0.98,
                   fontWeight: 400,
+                  textTransform: "uppercase",
                   margin: 0,
-                  letterSpacing: "-0.02em",
+                  letterSpacing: "0.01em",
+                  color: p.headlineColor,
                 }}
               >
                 {headline}
@@ -231,9 +236,10 @@ export const CardCanvas = React.forwardRef<HTMLDivElement, CardCanvasProps>(
                   style={{
                     fontSize: imageUrl ? "22px" : "27px",
                     lineHeight: 1.42,
-                    color: p.muted,
+                    fontWeight: 600,
+                    color: p.bodyColor,
                     margin: 0,
-                    maxWidth: imageUrl ? "100%" : "920px",
+                    maxWidth: imageUrl ? "100%" : "900px",
                   }}
                 >
                   {body}
@@ -245,35 +251,21 @@ export const CardCanvas = React.forwardRef<HTMLDivElement, CardCanvasProps>(
               <div
                 style={{
                   flex: "0.95",
-                  borderRadius: "18px",
-                  border: `1px solid ${p.border}`,
+                  borderRadius: "20px",
+                  border: `4px solid ${p.border}`,
                   backgroundColor: p.surface,
                   overflow: "hidden",
                   boxShadow: p.shadow,
-                  display: "flex",
-                  flexDirection: "column",
+                  transform: "rotate(1.5deg)",
                 }}
               >
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "7px",
-                    padding: "11px 15px",
-                    borderBottom: `1px solid ${p.border}`,
-                  }}
-                >
-                  <span style={{ width: 10, height: 10, borderRadius: "9999px", background: "#ff5f57" }} />
-                  <span style={{ width: 10, height: 10, borderRadius: "9999px", background: "#febc2e" }} />
-                  <span style={{ width: 10, height: 10, borderRadius: "9999px", background: "#28c840" }} />
-                </div>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={imageUrl}
                   alt="Product screenshot"
                   style={{
                     width: "100%",
-                    height: "320px",
+                    height: "340px",
                     objectFit: "cover",
                     display: "block",
                   }}
@@ -287,20 +279,22 @@ export const CardCanvas = React.forwardRef<HTMLDivElement, CardCanvasProps>(
               display: "flex",
               flexDirection: "column",
               justifyContent: "center",
-              gap: "42px",
+              gap: "40px",
               flex: 1,
-              paddingTop: "48px",
-              paddingBottom: "48px",
+              paddingTop: "40px",
+              paddingBottom: "40px",
             }}
           >
             <h2
               style={{
-                fontFamily: "var(--font-instrument-serif), Georgia, serif",
-                fontSize: imageUrl ? "84px" : "108px",
-                lineHeight: 1.02,
+                fontFamily: "var(--font-anton), Impact, sans-serif",
+                fontSize: imageUrl ? "86px" : "112px",
+                lineHeight: 0.96,
                 fontWeight: 400,
+                textTransform: "uppercase",
                 margin: 0,
-                letterSpacing: "-0.025em",
+                letterSpacing: "0.01em",
+                color: p.headlineColor,
               }}
             >
               {headline}
@@ -310,8 +304,9 @@ export const CardCanvas = React.forwardRef<HTMLDivElement, CardCanvasProps>(
               <p
                 style={{
                   fontSize: "34px",
-                  lineHeight: 1.44,
-                  color: p.muted,
+                  lineHeight: 1.42,
+                  fontWeight: 600,
+                  color: p.bodyColor,
                   margin: 0,
                 }}
               >
@@ -322,11 +317,12 @@ export const CardCanvas = React.forwardRef<HTMLDivElement, CardCanvasProps>(
             {imageUrl && (
               <div
                 style={{
-                  borderRadius: "22px",
-                  border: `1px solid ${p.border}`,
+                  borderRadius: "24px",
+                  border: `4px solid ${p.border}`,
                   backgroundColor: p.surface,
                   overflow: "hidden",
                   boxShadow: p.shadow,
+                  transform: "rotate(-1deg)",
                 }}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -335,7 +331,7 @@ export const CardCanvas = React.forwardRef<HTMLDivElement, CardCanvasProps>(
                   alt="Slide screenshot"
                   style={{
                     width: "100%",
-                    height: "440px",
+                    height: "430px",
                     objectFit: "cover",
                     display: "block",
                   }}
@@ -351,16 +347,16 @@ export const CardCanvas = React.forwardRef<HTMLDivElement, CardCanvasProps>(
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            borderTop: `1px solid ${p.border}`,
-            paddingTop: isWide ? "18px" : "26px",
+            paddingTop: isWide ? "18px" : "24px",
+            borderTop: `2px solid ${p.border}33`,
             fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
-            fontSize: isWide ? "15px" : "20px",
-            fontWeight: 500,
-            color: p.muted,
+            fontSize: isWide ? "16px" : "21px",
+            fontWeight: 700,
+            color: p.footerFg,
           }}
         >
-          <span>{footnote || (isWide ? "Built & shipped" : "Swipe →")}</span>
-          <span>{authorLabel?.trim() || "Dispatched"}</span>
+          <span>{footnote || (isWide ? "BUILT & SHIPPED ✦" : "SWIPE →")}</span>
+          <span>{authorLabel?.trim() || "DISPATCHED"}</span>
         </div>
       </div>
     );

@@ -226,22 +226,22 @@ export function VoiceRecorder({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="rounded-xl border border-border bg-muted/40 p-4">
+      <div className="rounded-2xl border-2 border-[#2b140b] bg-[#fcefd2] p-4 dark:border-[#ffc83d] dark:bg-[#23110b]">
         <div className="mb-3 flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2 font-semibold text-foreground">
+          <div className="flex items-center gap-2 font-bold text-foreground">
             <span
               className={cn(
-                "h-2 w-2 rounded-full",
+                "h-2.5 w-2.5 rounded-full border border-[#2b140b]",
                 isRecording
-                  ? "bg-[var(--primary)] animate-pulse"
+                  ? "bg-[#ff3b7f] animate-pulse"
                   : recordedFile
-                    ? "bg-emerald-500"
-                    : "bg-muted-foreground/40"
+                    ? "bg-[#0b6b3a]"
+                    : "bg-[#ffc83d]"
               )}
             />
             <span>{isRecording ? "Recording..." : recordedFile ? "Clip ready" : "Ready"}</span>
           </div>
-          <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+          <span className="font-mono text-[11px] font-bold tabular-nums text-foreground/80">
             {formatTime(elapsed)} / 00:{MAX_RECORD_SECONDS}
           </span>
         </div>
@@ -256,26 +256,24 @@ export function VoiceRecorder({
               className={cn(
                 "w-full rounded-full transition-[height,background-color] duration-75",
                 isRecording
-                  ? "bg-gradient-to-t from-[var(--primary)] to-amber-400"
+                  ? "bg-gradient-to-t from-[#ff4d2e] to-[#ffc83d]"
                   : recordedFile
-                    ? "bg-[var(--secondary-accent)]/45"
-                    : "bg-border"
+                    ? "bg-[#0b6b3a]"
+                    : "bg-[#2b140b]/20 dark:bg-[#ffc83d]/25"
               )}
               style={{
                 height: `${Math.round(level * 100)}%`,
-                minHeight: "4px",
+                minHeight: "5px",
               }}
             />
           ))}
         </div>
 
-        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-border/70">
+        <div className="mt-3 h-2 w-full overflow-hidden rounded-full border border-[#2b140b] bg-white/70 dark:bg-[#190b07]">
           <div
             className={cn(
-              "h-full rounded-full transition-[width] duration-100",
-              isRecording
-                ? "bg-gradient-to-r from-[var(--primary)] to-amber-400"
-                : "bg-[var(--secondary-accent)]"
+              "h-full transition-[width] duration-100",
+              isRecording ? "bg-[#ff4d2e]" : "bg-[#0b6b3a]"
             )}
             style={{ width: `${progressPct}%` }}
           />

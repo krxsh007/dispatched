@@ -10,8 +10,8 @@ Dispatched is an audio-only voice-to-distribution workspace that turns rough spo
 - **Screenshots & `Cmd/Ctrl+V` Paste:** Attach up to 4 PNG, JPG, or WebP screenshots via drag-and-drop, file picker, or clipboard paste (resized locally for fast `localStorage` persistence).
 - **Website & GitHub Codebase Analyzer:** Paste any public website URL or GitHub repository (`POST /api/context`). For public GitHub repos, Dispatched extracts real languages, dependencies, filtered source file tree, recent commits, README excerpt, and a CORS-safe `og:image` preview—zero cloning required.
 - **Promo Studio (`Sarvam 105B`):** Generates grounded drafts across **X** (single post + 4–5 tweet thread with live 280-char rings and 1-click tweet splitting), **Reddit**, **LinkedIn** (with a live `...see more` fold preview at ~210 chars), and **Instagram** (5-slide carousel + caption). Includes **Saved Voice Profiles**, **3 Alternate Hooks**, **Voice + Repo Hybrid / Repo-Only** modes, and 1-click **Copy & Open Composer** links.
-- **Visual Card & Carousel Studio (`html-to-image` + `jszip`):** Renders exact **1200×675 X launch cards** and **1080×1350 carousel slides** across 4 high-contrast studio palettes (`Sunburst`, `Cobalt`, `Editorial`, `Midnight`) with your uploaded screenshots or fetched `og:image`. Export single PNGs or a full 5-slide `.zip`.
-- **Focused 3-Stage Studio:** Clean step-based workspace (`Capture` → `Promo Studio` → `Visual Cards`) with `Instrument Serif`, `Inter`, and `JetBrains Mono` typography and high-contrast light/dark themes.
+- **Visual Card & Carousel Studio (`html-to-image` + `jszip`):** Renders exact **1200×675 X launch cards** and **1080×1350 carousel slides** across 4 bold poster palettes (`Cocoa Gold`, `Forest Zest`, `Sunburst Pop`, `Berry Print`) with your uploaded screenshots or fetched `og:image`. Export single PNGs or a full 5-slide `.zip`.
+- **Focused 3-Stage Studio:** Clean color-blocked step-based workspace (`Capture` → `Studio` → `Cards`) with `Anton`, `Plus Jakarta Sans`, and `JetBrains Mono` typography and high-contrast light/dark modes.
 
 ## API & Integration
 

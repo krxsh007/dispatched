@@ -14,6 +14,12 @@ interface HeaderProps {
   mediaCount: number;
 }
 
+const STAGE_BG: Record<StudioStage, string> = {
+  capture: "#5b2414",
+  studio: "#0b6b3a",
+  cards: "#ffc83d",
+};
+
 const STAGES: Array<{
   key: StudioStage;
   step: string;
@@ -21,8 +27,8 @@ const STAGES: Array<{
   icon: typeof Mic;
 }> = [
   { key: "capture", step: "1", label: "Capture", icon: Mic },
-  { key: "studio", step: "2", label: "Promo Studio", icon: PenLine },
-  { key: "cards", step: "3", label: "Visual Cards", icon: ImageIcon },
+  { key: "studio", step: "2", label: "Studio", icon: PenLine },
+  { key: "cards", step: "3", label: "Cards", icon: ImageIcon },
 ];
 
 export function Header({
@@ -32,6 +38,7 @@ export function Header({
   hasDrafts,
   mediaCount,
 }: HeaderProps) {
+  const isLightHeader = activeStage === "cards";
   const doneMap: Record<StudioStage, boolean> = {
     capture: hasCapture,
     studio: hasDrafts,
@@ -39,27 +46,33 @@ export function Header({
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-lg">
+    <header
+      className="sticky top-0 z-30 transition-colors duration-200"
+      style={{ backgroundColor: STAGE_BG[activeStage] }}
+    >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <button
           type="button"
           onClick={() => onStageChange("capture")}
           className="flex items-center gap-2.5 cursor-pointer"
         >
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--primary)] text-white shadow-sm shadow-[var(--primary)]/30">
+          <div className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#2b140b] bg-[#c8f135] text-[#2b140b] shadow-[2px_2px_0_#2b140b]">
             <AudioLines className="h-4 w-4" />
           </div>
-          <div className="flex items-baseline gap-2">
-            <span className="font-serif text-2xl tracking-tight text-foreground leading-none">
-              Dispatched
-            </span>
-          </div>
+          <span
+            className={cn(
+              "font-display text-2xl uppercase tracking-wide leading-none",
+              isLightHeader ? "text-[#2b140b]" : "text-[#ffc83d]"
+            )}
+          >
+            Dispatched
+          </span>
         </button>
 
-        {/* Interactive 3-Stage Stepper */}
+        {/* Chunky Poster Pill Stepper */}
         <nav
           aria-label="Studio stages"
-          className="flex items-center gap-1 rounded-xl border border-border bg-card/80 p-1 shadow-xs"
+          className="flex items-center gap-1 rounded-full border-2 border-[#2b140b] bg-[#fff7e8] p-1 shadow-[3px_3px_0_#2b140b]"
         >
           {STAGES.map(({ key, step, label, icon: Icon }) => {
             const active = activeStage === key;
@@ -70,30 +83,25 @@ export function Header({
                 type="button"
                 onClick={() => onStageChange(key)}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all cursor-pointer sm:px-3.5",
+                  "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-extrabold uppercase tracking-wide transition-all cursor-pointer sm:px-4",
                   active
-                    ? "bg-[var(--primary)] text-white shadow-xs"
-                    : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+                    ? key === "capture"
+                      ? "bg-[#ffc83d] text-[#2b140b]"
+                      : key === "studio"
+                        ? "bg-[#0b6b3a] text-[#fff7e8]"
+                        : "bg-[#ff3b7f] text-white"
+                    : "text-[#5b2414] hover:bg-[#fcefd2]"
                 )}
               >
-                <span
-                  className={cn(
-                    "hidden h-4 w-4 items-center justify-center rounded-full font-mono text-[10px] sm:inline-flex",
-                    active
-                      ? "bg-white/25 text-white"
-                      : done
-                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                        : "bg-muted text-muted-foreground"
-                  )}
-                >
-                  {step}
+                <span className="hidden font-mono text-[10px] opacity-80 sm:inline">
+                  0{step}
                 </span>
                 <Icon className="h-3.5 w-3.5 sm:hidden" />
                 <span className="hidden sm:inline">{label}</span>
                 {done && !active && (
                   <span
                     aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-full bg-emerald-500"
+                    className="h-2 w-2 rounded-full bg-[#0b6b3a]"
                   />
                 )}
               </button>
