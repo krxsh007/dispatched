@@ -19,12 +19,75 @@ export interface MediaAttachment {
   caption: string;
 }
 
+export interface RepoLanguage {
+  name: string;
+  percent: number;
+}
+
+export interface RepoBreakdown {
+  owner: string;
+  repo: string;
+  fullName: string;
+  defaultBranch: string;
+  stars: number;
+  homepage: string | null;
+  topics: string[];
+  languages: RepoLanguage[];
+  dependencies: string[];
+  fileTree: string[];
+  recentCommits: string[];
+  readmeExcerpt: string;
+}
+
 export interface UrlContext {
   url: string;
   title: string;
   description: string;
   headings: string[];
   previewImageDataUrl: string | null;
+  repoBreakdown?: RepoBreakdown | null;
+}
+
+export interface VoiceProfile {
+  id: string;
+  name: string;
+  sample: string;
+  builtIn?: boolean;
+}
+
+export interface XDraft {
+  single: string;
+  thread: string[];
+}
+
+export interface RedditDraft {
+  subreddit: string;
+  title: string;
+  body: string;
+}
+
+export interface LinkedInDraft {
+  post: string;
+}
+
+export interface InstagramSlide {
+  headline: string;
+  body: string;
+  footnote?: string;
+}
+
+export interface InstagramDraft {
+  slides: InstagramSlide[];
+  caption: string;
+}
+
+export interface PlatformDrafts {
+  x: XDraft;
+  reddit: RedditDraft;
+  linkedin: LinkedInDraft;
+  instagram: InstagramDraft;
+  generatedAt: string;
+  model: string;
 }
 
 export interface DraftSession {
@@ -34,7 +97,9 @@ export interface DraftSession {
   lastDictate: DictateResult | null;
   vocabularyTerms: string[];
   styleSample: string;
+  activeVoiceProfileId: string | null;
   mediaAttachments: MediaAttachment[];
   urlContext: UrlContext | null;
+  drafts: PlatformDrafts | null;
   updatedAt: string;
 }

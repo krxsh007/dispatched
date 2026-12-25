@@ -1,5 +1,6 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import { fetchGitHubRepoContext, parseGitHubRepoUrl } from "@/lib/context/github";
 import type { UrlContext } from "@/types/dispatched";
 
 if (typeof window !== "undefined") {
@@ -403,6 +404,20 @@ export function normalizeInputUrl(rawInput: string): string {
 
 export async function fetchUrlContext(rawInput: string): Promise<UrlContext> {
   const normalizedUrl = normalizeInputUrl(rawInput);
+
+  // Use the public GitHub API for repo URLs so we extract real code facts instead of HTML chrome.
+  const githubTarget = parseGitHubRepoUrl(normalizedUrl);
+  if (githubTarget) {
+    const repoContext = await fetchGitHubRepoContext(
+      githubTarget.owner,
+      githubTarget.repo,
+      fetchPreviewImageDataUrl
+    );
+    if (repoContext) {
+      return repoContext;
+    }
+  }
+
   const { response, finalUrl } = await safeFetch(
     normalizedUrl,
     "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1"

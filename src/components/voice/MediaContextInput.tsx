@@ -3,11 +3,14 @@
 import * as React from "react";
 import {
   AlertCircle,
+  GitBranch,
   Globe,
   ImagePlus,
   Link2,
   Loader2,
   Plus,
+  Sparkles,
+  Star,
   Tag,
   X,
 } from "lucide-react";
@@ -38,9 +41,11 @@ interface MediaContextInputProps {
   mediaAttachments: MediaAttachment[];
   urlContext: UrlContext | null;
   vocabularyTerms: string[];
+  isBreakingDownRepo: boolean;
   onMediaChange: (next: MediaAttachment[]) => void;
   onUrlContextChange: (next: UrlContext | null) => void;
   onVocabularyChange: (next: string[]) => void;
+  onBreakdownRepo: () => Promise<void>;
 }
 
 async function resizeImageToDataUrl(file: File): Promise<string> {
@@ -83,9 +88,11 @@ export function MediaContextInput({
   mediaAttachments,
   urlContext,
   vocabularyTerms,
+  isBreakingDownRepo,
   onMediaChange,
   onUrlContextChange,
   onVocabularyChange,
+  onBreakdownRepo,
 }: MediaContextInputProps) {
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = React.useState(false);
@@ -154,7 +161,6 @@ export function MediaContextInput({
     [mediaAttachments, onMediaChange]
   );
 
-  // Global Cmd+V / Ctrl+V clipboard paste listener for screenshots only.
   React.useEffect(() => {
     const handlePaste = (event: ClipboardEvent) => {
       const items = event.clipboardData?.items;
@@ -244,16 +250,12 @@ export function MediaContextInput({
     }
   };
 
-  const commitVocabularyInput = (raw: string) => {
-    const pieces = raw
-      .split(",")
-      .map((s) => s.trim().slice(0, 80))
-      .filter(Boolean);
-    if (pieces.length === 0) return;
-
+  const mergeTermsIntoVocabulary = (terms: string[]) => {
     const existing = new Set(vocabularyTerms.map((t) => t.toLowerCase()));
     const next = [...vocabularyTerms];
-    for (const term of pieces) {
+    for (const raw of terms) {
+      const term = raw.trim().slice(0, 80);
+      if (!term) continue;
       const key = term.toLowerCase();
       if (existing.has(key)) continue;
       existing.add(key);
@@ -261,12 +263,34 @@ export function MediaContextInput({
       if (next.length >= 50) break;
     }
     onVocabularyChange(next);
+  };
+
+  const commitVocabularyInput = (raw: string) => {
+    const pieces = raw
+      .split(",")
+      .map((s) => s.trim().slice(0, 80))
+      .filter(Boolean);
+    if (pieces.length === 0) return;
+    mergeTermsIntoVocabulary(pieces);
     setVocabInput("");
+  };
+
+  const handleAddRepoTerms = () => {
+    const repo = urlContext?.repoBreakdown;
+    if (!repo) return;
+    const candidates = [
+      repo.repo,
+      ...repo.languages.slice(0, 3).map((l) => l.name),
+      ...repo.dependencies.slice(0, 5),
+    ];
+    mergeTermsIntoVocabulary(candidates);
   };
 
   const handleRemoveVocab = (term: string) => {
     onVocabularyChange(vocabularyTerms.filter((t) => t !== term));
   };
+
+  const repo = urlContext?.repoBreakdown ?? null;
 
   return (
     <Card>
@@ -274,7 +298,8 @@ export function MediaContextInput({
         <div className="space-y-1">
           <CardTitle>Product &amp; visual context</CardTitle>
           <CardDescription>
-            Attach screenshots, link a public app URL, or pin exact terms for Dictate.
+            Attach screenshots, link a public website or GitHub repo for codebase analysis,
+            or pin exact terms for Dictate.
           </CardDescription>
         </div>
         <Badge variant="outline">Optional · saved locally</Badge>
@@ -335,7 +360,7 @@ export function MediaContextInput({
               Drop screenshots, click to browse, or paste from clipboard
             </p>
             <p className="text-[11px] text-muted-foreground">
-              PNG, JPG, or WebP · resized locally to stay fast
+              PNG, JPG, or WebP · usable across cards &amp; carousels
             </p>
           </div>
 
@@ -373,7 +398,7 @@ export function MediaContextInput({
                     <Input
                       value={item.caption}
                       onChange={(e) => handleCaptionChange(item.id, e.target.value)}
-                      placeholder="Short note (optional)"
+                      placeholder="Short caption (optional)"
                       className="h-7 px-2 text-[11px]"
                     />
                   </div>
@@ -383,13 +408,12 @@ export function MediaContextInput({
           )}
         </div>
 
-        {/* Right: Website/App URL + Dictate Vocabulary */}
+        {/* Right: Website/App URL or GitHub Repo + Dictate Vocabulary */}
         <div className="flex flex-col gap-5">
-          {/* URL Context */}
           <div className="flex flex-col gap-2.5">
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
               <Link2 className="h-3.5 w-3.5 text-muted-foreground" />
-              Website, live app, or GitHub URL
+              Website, live app, or public GitHub repo
             </span>
 
             <form onSubmit={handleFetchUrl} className="flex items-center gap-2">
@@ -439,12 +463,20 @@ export function MediaContextInput({
                   </div>
                 )}
 
-                <div className="space-y-2 p-3">
+                <div className="space-y-2.5 p-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 space-y-0.5">
-                      <p className="truncate text-xs font-medium text-foreground">
-                        {urlContext.title}
-                      </p>
+                      <div className="flex items-center gap-1.5">
+                        {repo && (
+                          <Badge variant="success" className="font-mono text-[10px]">
+                            <GitBranch className="h-2.5 w-2.5" />
+                            Repo analyzed
+                          </Badge>
+                        )}
+                        <p className="truncate text-xs font-medium text-foreground">
+                          {urlContext.title}
+                        </p>
+                      </div>
                       <p className="truncate font-mono text-[10px] text-muted-foreground">
                         {urlContext.url}
                       </p>
@@ -469,7 +501,68 @@ export function MediaContextInput({
                     </p>
                   )}
 
-                  {urlContext.headings.length > 0 && (
+                  {repo && (
+                    <div className="space-y-2.5 border-t border-border/80 pt-2.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {repo.stars > 0 && (
+                          <Badge variant="outline" className="font-mono text-[10px]">
+                            <Star className="h-2.5 w-2.5" />
+                            {repo.stars}
+                          </Badge>
+                        )}
+                        {repo.languages.slice(0, 3).map((lang) => (
+                          <Badge
+                            key={lang.name}
+                            variant="outline"
+                            className="font-mono text-[10px]"
+                          >
+                            {lang.name} {lang.percent}%
+                          </Badge>
+                        ))}
+                        <Badge variant="outline" className="font-mono text-[10px]">
+                          {repo.fileTree.length} files
+                        </Badge>
+                        <Badge variant="outline" className="font-mono text-[10px]">
+                          {repo.recentCommits.length} commits
+                        </Badge>
+                      </div>
+
+                      {repo.dependencies.length > 0 && (
+                        <p className="line-clamp-1 font-mono text-[10px] text-muted-foreground">
+                          Stack: {repo.dependencies.slice(0, 8).join(" · ")}
+                        </p>
+                      )}
+
+                      <div className="flex flex-wrap gap-2 pt-0.5">
+                        <Button
+                          size="sm"
+                          onClick={() => void onBreakdownRepo()}
+                          disabled={isBreakingDownRepo}
+                        >
+                          {isBreakingDownRepo ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Sparkles className="h-3.5 w-3.5" />
+                          )}
+                          <span>
+                            {isBreakingDownRepo
+                              ? "Analyzing..."
+                              : "Break down into Idea"}
+                          </span>
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={handleAddRepoTerms}
+                        >
+                          <Tag className="h-3 w-3" />
+                          <span>Add stack to vocabulary</span>
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {!repo && urlContext.headings.length > 0 && (
                     <div className="flex flex-wrap gap-1 pt-0.5">
                       {urlContext.headings.slice(0, 4).map((heading) => (
                         <Badge
