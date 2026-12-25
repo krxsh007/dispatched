@@ -8,6 +8,7 @@ export function createEmptySession(): DraftSession {
     cleanedIdea: "",
     rawTranscript: "",
     lastDictate: null,
+    vocabularyTerms: [],
     styleSample: "",
     mediaAttachments: [],
     urlContext: null,
@@ -30,6 +31,9 @@ export function loadDraftSession(): DraftSession {
       ...parsed,
       cleanedIdea: typeof parsed.cleanedIdea === "string" ? parsed.cleanedIdea : "",
       rawTranscript: typeof parsed.rawTranscript === "string" ? parsed.rawTranscript : "",
+      vocabularyTerms: Array.isArray(parsed.vocabularyTerms)
+        ? parsed.vocabularyTerms.filter((t): t is string => typeof t === "string")
+        : [],
       styleSample: typeof parsed.styleSample === "string" ? parsed.styleSample : "",
       mediaAttachments: Array.isArray(parsed.mediaAttachments) ? parsed.mediaAttachments : [],
       urlContext: parsed.urlContext ?? null,

@@ -32,6 +32,7 @@ export interface DraftSession {
   cleanedIdea: string;
   rawTranscript: string;
   lastDictate: DictateResult | null;
+  vocabularyTerms: string[];
   styleSample: string;
   mediaAttachments: MediaAttachment[];
   urlContext: UrlContext | null;

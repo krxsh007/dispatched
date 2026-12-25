@@ -25,6 +25,25 @@ export interface TranscribeWithDictateInput {
   mimeType: string;
   languageCode?: string;
   mode?: DictateMode;
+  vocabulary?: string[];
+}
+
+function sanitizeVocabulary(terms?: string[]): Array<{ word: string }> {
+  if (!terms || terms.length === 0) return [];
+  const seen = new Set<string>();
+  const result: Array<{ word: string }> = [];
+
+  for (const raw of terms) {
+    const word = raw.trim().slice(0, 80);
+    if (!word) continue;
+    const key = word.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push({ word });
+    if (result.length >= 50) break;
+  }
+
+  return result;
 }
 
 export async function transcribeWithDictate(
@@ -38,6 +57,11 @@ export async function transcribeWithDictate(
   formData.append("file", normalizedBlob, input.filename || "voice-note.webm");
   formData.append("language_code", input.languageCode || "auto");
   formData.append("mode", input.mode || "transcribe");
+
+  const vocabItems = sanitizeVocabulary(input.vocabulary);
+  if (vocabItems.length > 0) {
+    formData.append("vocabulary", JSON.stringify(vocabItems));
+  }
 
   const headers = getSarvamAuthHeaders();
 

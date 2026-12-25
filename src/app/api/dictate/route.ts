@@ -28,6 +28,7 @@ const languageSchema = z
   .trim()
   .regex(/^(auto|[a-z]{2,3}-IN)$/, "Invalid language_code format.")
   .default("auto");
+const vocabularySchema = z.array(z.string().trim().min(1).max(80)).max(50);
 
 function getFileExtension(filename: string): string {
   const parts = filename.toLowerCase().split(".");
@@ -97,12 +98,35 @@ export async function POST(request: Request) {
       );
     }
 
+    const rawVocabulary = formData.get("vocabulary");
+    let vocabulary: string[] | undefined;
+    if (typeof rawVocabulary === "string" && rawVocabulary.trim().length > 0) {
+      let decoded: unknown;
+      try {
+        decoded = JSON.parse(rawVocabulary);
+      } catch {
+        return NextResponse.json(
+          { error: "Invalid vocabulary JSON. Expected an array of strings." },
+          { status: 400 }
+        );
+      }
+      const parsedVocab = vocabularySchema.safeParse(decoded);
+      if (!parsedVocab.success) {
+        return NextResponse.json(
+          { error: "Vocabulary must be an array of up to 50 short terms (max 80 chars each)." },
+          { status: 400 }
+        );
+      }
+      vocabulary = parsedVocab.data;
+    }
+
     const result = await transcribeWithDictate({
       file,
       filename: file.name || "voice-note.webm",
       mimeType: file.type || "audio/webm",
       languageCode: parsedLanguage.data,
       mode: parsedMode.data,
+      vocabulary,
     });
 
     return NextResponse.json(result, { status: 200 });

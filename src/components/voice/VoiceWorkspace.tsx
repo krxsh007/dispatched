@@ -3,6 +3,7 @@
 import * as React from "react";
 import { AlertCircle, Mic, Upload } from "lucide-react";
 import { AudioUploader } from "@/components/voice/AudioUploader";
+import { MediaContextInput } from "@/components/voice/MediaContextInput";
 import { TranscriptEditor } from "@/components/voice/TranscriptEditor";
 import { VoiceRecorder } from "@/components/voice/VoiceRecorder";
 import {
@@ -19,7 +20,13 @@ import {
   saveDraftSession,
 } from "@/lib/storage/drafts";
 import { cn } from "@/lib/utils";
-import type { DictateMode, DictateResult, DraftSession } from "@/types/dispatched";
+import type {
+  DictateMode,
+  DictateResult,
+  DraftSession,
+  MediaAttachment,
+  UrlContext,
+} from "@/types/dispatched";
 
 const MODE_OPTIONS: Array<{ value: DictateMode; label: string; hint: string }> = [
   { value: "transcribe", label: "Clean", hint: "Polished prose" },
@@ -60,6 +67,9 @@ export function VoiceWorkspace() {
         formData.append("file", file, file.name);
         formData.append("language_code", "auto");
         formData.append("mode", mode);
+        if (session.vocabularyTerms.length > 0) {
+          formData.append("vocabulary", JSON.stringify(session.vocabularyTerms));
+        }
 
         const response = await fetch("/api/dictate", {
           method: "POST",
@@ -97,8 +107,32 @@ export function VoiceWorkspace() {
         setIsProcessing(false);
       }
     },
-    [mode]
+    [mode, session.vocabularyTerms]
   );
+
+  const handleMediaChange = (mediaAttachments: MediaAttachment[]) => {
+    setSession((prev) => ({
+      ...prev,
+      mediaAttachments,
+      updatedAt: new Date().toISOString(),
+    }));
+  };
+
+  const handleUrlContextChange = (urlContext: UrlContext | null) => {
+    setSession((prev) => ({
+      ...prev,
+      urlContext,
+      updatedAt: new Date().toISOString(),
+    }));
+  };
+
+  const handleVocabularyChange = (vocabularyTerms: string[]) => {
+    setSession((prev) => ({
+      ...prev,
+      vocabularyTerms,
+      updatedAt: new Date().toISOString(),
+    }));
+  };
 
   const handleIdeaChange = (value: string) => {
     setSession((prev) => ({
@@ -239,6 +273,15 @@ export function VoiceWorkspace() {
           />
         </div>
       </div>
+
+      <MediaContextInput
+        mediaAttachments={session.mediaAttachments}
+        urlContext={session.urlContext}
+        vocabularyTerms={session.vocabularyTerms}
+        onMediaChange={handleMediaChange}
+        onUrlContextChange={handleUrlContextChange}
+        onVocabularyChange={handleVocabularyChange}
+      />
     </div>
   );
 }
