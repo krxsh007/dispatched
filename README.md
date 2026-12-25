@@ -1,25 +1,26 @@
 # Dispatched
 
-Dispatched is an audio-only voice-to-distribution workspace that turns rough spoken notes into clean, ready-to-publish writing while preserving your natural phrasing. It runs in guest mode with `localStorage` persistence—no mandatory login required.
+Dispatched is an audio-only voice-to-distribution workspace that turns rough spoken notes and public GitHub repositories into grounded, platform-native posts and exportable editorial launch cards. It runs in guest mode with `localStorage` persistence—no mandatory login required.
 
 **Live App:** https://dispatched-i4qz.netlify.app
 
 ## What's Working
 
-- **Browser Voice Recorder:** Record up to 30 seconds directly with the native `MediaRecorder` API, live audio level bars, playback preview, and automatic stop.
-- **Audio File Upload Fallback:** Drag-and-drop or browse `.wav`, `.mp3`, `.webm`, `.m4a`, `.ogg`, `.aac`, or `.flac` clips (up to 15 MB), plus a built-in **Use sample voice note** button for quick testing.
-- **Sarvam Dictate Cleanup:** Removes filler words and pauses via `POST /api/dictate`, supporting `Clean`, `Code-mix`, and `Romanized` output modes, custom vocabulary hints (for brand names and technical terms), and a collapsible raw-vs-cleaned transcript comparison.
-- **Screenshots & Clipboard Paste:** Attach up to 4 PNG, JPG, or WebP screenshots via drag-and-drop, file picker, or `Cmd/Ctrl+V` clipboard paste (resized client-side for fast `localStorage` persistence) with optional captions.
-- **Website / App URL Context:** Paste any public website, live app, or GitHub URL (`POST /api/context`) to extract page title, description, headings, and a CORS-safe `og:image` preview with SSRF protections blocking local/private network addresses.
-- **Guest Mode Persistence:** Cleaned ideas, vocabulary terms, screenshots, and URL metadata autosave locally in `localStorage`.
-- **Minimal Dark / Light UI:** Clean typography with dark mode default, system preference support, and a light/dark/system toggle.
+- **Voice Dump (`Sarvam Dictate`):** Record up to 30 seconds in the browser (`MediaRecorder`) or upload `.wav`/`.mp3`/`.webm` clips (plus a built-in sample voice note), with `Clean`, `Code-mix`, and `Romanized` modes, custom vocabulary hints, and raw-vs-cleaned transcript comparison.
+- **Screenshots & `Cmd/Ctrl+V` Paste:** Attach up to 4 PNG, JPG, or WebP screenshots via drag-and-drop, file picker, or clipboard paste (resized locally for fast `localStorage` persistence).
+- **Website & GitHub Codebase Analyzer:** Paste any public website URL or GitHub repository (`POST /api/context`). For public GitHub repos, Dispatched extracts real languages, dependencies, filtered source file tree, recent commits, README excerpt, and a CORS-safe `og:image` preview—zero cloning required.
+- **Promo Studio (`Sarvam 105B`):** Generates grounded drafts across **X** (single post + 4–5 tweet thread with live 280-char rings and 1-click tweet splitting), **Reddit**, **LinkedIn** (with a live `...see more` fold preview at ~210 chars), and **Instagram** (5-slide carousel + caption). Includes **Saved Voice Profiles**, **3 Alternate Hooks**, **Voice + Repo Hybrid / Repo-Only** modes, and 1-click **Copy & Open Composer** links.
+- **Visual Card & Carousel Studio (`html-to-image` + `jszip`):** Renders exact **1200×675 X launch cards** and **1080×1350 carousel slides** across 3 editorial templates (`Editorial`, `Obsidian`, `Blueprint`) with your uploaded screenshots or fetched `og:image`. Export single PNGs or a full 5-slide `.zip`.
+- **Editorial Print-Desk Theme:** `Instrument Serif`, `Inter`, and `JetBrains Mono` with warm paper light mode and obsidian dark mode (system-aware toggle).
 
 ## API & Integration
 
 | Component | Module | API Route | Purpose |
 | --- | --- | --- | --- |
-| **Sarvam Dictate** | `src/lib/sarvam/dictate.ts` | `POST /api/dictate` | Cleans raw spoken clips (`multipart/form-data`) with optional custom vocabulary into polished text while returning the raw transcript and detected language code. |
-| **URL Context Fetcher** | `src/lib/context/url.ts` | `POST /api/context` | Extracts HTML metadata, headings, and a CORS-safe `og:image` Data URL from public websites or GitHub repos with SSRF safeguards. |
+| **Sarvam Dictate** | `src/lib/sarvam/dictate.ts` | `POST /api/dictate` | Cleans raw spoken clips (`multipart/form-data`) with optional custom vocabulary into polished text and raw transcript. |
+| **Sarvam 105B** | `src/lib/sarvam/llm.ts` | `POST /api/generate` | Generates structured drafts, alternate opening hooks, and grounded GitHub repo breakdowns. |
+| **GitHub Codebase Analyzer** | `src/lib/context/github.ts` | `POST /api/context` | Extracts languages, dependencies, source tree, recent commits, and README excerpt from public repos. |
+| **URL Context Fetcher** | `src/lib/context/url.ts` | `POST /api/context` | Extracts HTML metadata, headings, and a CORS-safe `og:image` Data URL with SSRF safeguards. |
 
 `SARVAM_API_KEY` is read exclusively on the server and never exposed to the browser.
 
@@ -27,7 +28,7 @@ Dispatched is an audio-only voice-to-distribution workspace that turns rough spo
 
 - **Framework:** Next.js (App Router), TypeScript
 - **Styling & UI:** Tailwind CSS v4, `lucide-react`, `next-themes`
-- **Validation:** `zod`
+- **Exports & Validation:** `html-to-image`, `jszip`, `zod`
 
 ## Local Setup
 

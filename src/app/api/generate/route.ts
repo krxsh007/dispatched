@@ -1,0 +1,148 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { SarvamApiError, SarvamConfigError } from "@/lib/sarvam/client";
+import {
+  generateAlternateHooks,
+  generatePlatformDrafts,
+  generateRepoBreakdown,
+} from "@/lib/sarvam/llm";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+const repoBreakdownSchema = z.object({
+  owner: z.string(),
+  repo: z.string(),
+  fullName: z.string(),
+  defaultBranch: z.string(),
+  stars: z.number(),
+  homepage: z.string().nullable(),
+  topics: z.array(z.string()),
+  languages: z.array(z.object({ name: z.string(), percent: z.number() })),
+  dependencies: z.array(z.string()),
+  fileTree: z.array(z.string()),
+  recentCommits: z.array(z.string()),
+  readmeExcerpt: z.string(),
+});
+
+const urlContextSchema = z.object({
+  url: z.string(),
+  title: z.string(),
+  description: z.string(),
+  headings: z.array(z.string()),
+  // Never pass large image Data URLs to the LLM route.
+  previewImageDataUrl: z.string().nullable().optional().transform(() => null),
+  repoBreakdown: repoBreakdownSchema.nullable().optional(),
+});
+
+const mediaCaptionSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  caption: z.string().default(""),
+  dataUrl: z.string().optional().transform(() => ""),
+});
+
+const requestSchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("drafts"),
+    cleanedIdea: z.string().optional().default(""),
+    urlContext: urlContextSchema.nullable().optional(),
+    mediaAttachments: z.array(mediaCaptionSchema).max(4).optional(),
+    styleSample: z.string().max(2500).optional(),
+    prismFlags: z.array(z.string().max(300)).max(10).optional(),
+  }),
+  z.object({
+    action: z.literal("hooks"),
+    platform: z.enum(["x", "reddit", "linkedin", "instagram"]),
+    currentOpening: z.string().min(1).max(1200),
+    cleanedIdea: z.string().optional().default(""),
+    urlContext: urlContextSchema.nullable().optional(),
+    styleSample: z.string().max(2500).optional(),
+  }),
+  z.object({
+    action: z.literal("breakdown"),
+    urlContext: urlContextSchema,
+  }),
+]);
+
+export async function POST(request: Request) {
+  let rawBody: unknown;
+  try {
+    rawBody = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+
+  // Default action to "drafts" for convenience.
+  const normalizedBody =
+    rawBody && typeof rawBody === "object" && !("action" in rawBody)
+      ? { action: "drafts", ...(rawBody as Record<string, unknown>) }
+      : rawBody;
+
+  const parsed = requestSchema.safeParse(normalizedBody);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message || "Invalid request payload." },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const payload = parsed.data;
+
+    if (payload.action === "breakdown") {
+      if (!payload.urlContext.repoBreakdown) {
+        return NextResponse.json(
+          { error: "Fetch a public GitHub repository URL before running a codebase breakdown." },
+          { status: 400 }
+        );
+      }
+      const result = await generateRepoBreakdown(payload.urlContext);
+      return NextResponse.json(result, { status: 200 });
+    }
+
+    if (payload.action === "hooks") {
+      const result = await generateAlternateHooks({
+        platform: payload.platform,
+        currentOpening: payload.currentOpening,
+        cleanedIdea: payload.cleanedIdea,
+        urlContext: payload.urlContext,
+        styleSample: payload.styleSample,
+      });
+      return NextResponse.json(result, { status: 200 });
+    }
+
+    const hasIdea = payload.cleanedIdea.trim().length > 0;
+    const hasContext = Boolean(payload.urlContext);
+    if (!hasIdea && !hasContext) {
+      return NextResponse.json(
+        {
+          error:
+            "Record a voice note, type an idea, or link a public website/GitHub repo before generating drafts.",
+        },
+        { status: 400 }
+      );
+    }
+
+    const drafts = await generatePlatformDrafts({
+      cleanedIdea: payload.cleanedIdea,
+      urlContext: payload.urlContext,
+      mediaAttachments: payload.mediaAttachments,
+      styleSample: payload.styleSample,
+      prismFlags: payload.prismFlags,
+    });
+    return NextResponse.json(drafts, { status: 200 });
+  } catch (error) {
+    if (error instanceof SarvamConfigError) {
+      return NextResponse.json({ error: error.message }, { status: 503 });
+    }
+    if (error instanceof SarvamApiError) {
+      const status = error.status >= 400 && error.status < 600 ? error.status : 502;
+      return NextResponse.json({ error: error.message, code: error.code }, { status });
+    }
+    return NextResponse.json(
+      { error: "Unexpected error while generating content." },
+      { status: 500 }
+    );
+  }
+}

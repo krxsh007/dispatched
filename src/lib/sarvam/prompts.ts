@@ -1,0 +1,214 @@
+import type {
+  MediaAttachment,
+  PlatformKey,
+  UrlContext,
+} from "@/types/dispatched";
+
+export interface ChatMessage {
+  role: "system" | "user" | "assistant";
+  content: string;
+}
+
+const EDITORIAL_RULES = `You are the editor of Dispatched, a minimal publishing desk for builders and creators.
+
+Strict rules:
+1. ZERO invented claims: never invent user counts, benchmarks, metrics, pricing, customer quotes, or features that are not explicitly stated in the provided voice note, screenshot captions, website metadata, or GitHub codebase breakdown.
+2. ZERO AI slop: do not use clichés such as "game-changing", "revolutionary", "excited to announce", "thrilled to share", "seamless", "unlock", "supercharge", "delve", "elevate", "cutting-edge", "harness", "landscape", "in today's fast-paced world", or "let's dive in".
+3. Write like a real builder sharing concrete work: plain verbs, specific technical details from the source, crisp rhythm, honest trade-offs where present.
+4. Return ONLY valid JSON matching the exact requested schema — no markdown prose outside the JSON.`;
+
+export function formatSourceContext(input: {
+  cleanedIdea?: string;
+  urlContext?: UrlContext | null;
+  mediaAttachments?: MediaAttachment[];
+  styleSample?: string;
+}): string {
+  const sections: string[] = [];
+
+  if (input.cleanedIdea?.trim()) {
+    sections.push(`## Builder's Voice Note / Core Idea\n${input.cleanedIdea.trim()}`);
+  }
+
+  if (input.urlContext) {
+    const u = input.urlContext;
+    const lines: string[] = [
+      `URL: ${u.url}`,
+      `Title: ${u.title}`,
+    ];
+    if (u.description) lines.push(`Description: ${u.description}`);
+    if (u.repoBreakdown) {
+      const r = u.repoBreakdown;
+      if (r.homepage) lines.push(`Live Homepage: ${r.homepage}`);
+      if (r.topics.length > 0) lines.push(`Topics: ${r.topics.join(", ")}`);
+      if (r.languages.length > 0) {
+        lines.push(
+          `Languages: ${r.languages.map((l) => `${l.name} (${l.percent}%)`).join(", ")}`
+        );
+      }
+      if (r.dependencies.length > 0) {
+        lines.push(`Key Dependencies: ${r.dependencies.join(", ")}`);
+      }
+      if (r.fileTree.length > 0) {
+        lines.push(`Source File Tree (sample):\n${r.fileTree.slice(0, 60).join("\n")}`);
+      }
+      if (r.recentCommits.length > 0) {
+        lines.push(`Recent Commits:\n- ${r.recentCommits.join("\n- ")}`);
+      }
+      if (r.readmeExcerpt) {
+        lines.push(`README Excerpt:\n${r.readmeExcerpt.slice(0, 2600)}`);
+      }
+    } else if (u.headings.length > 0) {
+      lines.push(`Key Page Headings: ${u.headings.join(" | ")}`);
+    }
+    sections.push(`## Linked Project / Repository Context\n${lines.join("\n")}`);
+  }
+
+  if (input.mediaAttachments && input.mediaAttachments.length > 0) {
+    const captioned = input.mediaAttachments.map(
+      (m, idx) =>
+        `Screenshot ${idx + 1} (${m.name})${m.caption.trim() ? `: ${m.caption.trim()}` : ""}`
+    );
+    sections.push(`## Attached Screenshots\n${captioned.join("\n")}`);
+  }
+
+  if (input.styleSample?.trim()) {
+    sections.push(
+      `## Target Writing Style Sample (match this tone, sentence length, and restraint — do NOT copy its facts)\n${input.styleSample.trim()}`
+    );
+  }
+
+  return sections.join("\n\n");
+}
+
+export function buildDraftsMessages(input: {
+  cleanedIdea?: string;
+  urlContext?: UrlContext | null;
+  mediaAttachments?: MediaAttachment[];
+  styleSample?: string;
+  prismFlags?: string[];
+}): ChatMessage[] {
+  const sourceBlock = formatSourceContext(input);
+  const flagBlock =
+    input.prismFlags && input.prismFlags.length > 0
+      ? `\n\n## Specific Issues to Fix\n${input.prismFlags.map((f) => `- ${f}`).join("\n")}`
+      : "";
+
+  const linkRule = input.urlContext?.repoBreakdown?.homepage
+    ? `You may mention the live URL (${input.urlContext.repoBreakdown.homepage}) or repo (${input.urlContext.url}) on X (last tweet) and LinkedIn. Keep Reddit link-light (at most one plain reference at the bottom, or none).`
+    : input.urlContext?.url
+      ? `You may mention the URL (${input.urlContext.url}) on X (last tweet) and LinkedIn. Keep Reddit link-light.`
+      : "No URL was provided — do not invent any links.";
+
+  return [
+    { role: "system", content: EDITORIAL_RULES },
+    {
+      role: "user",
+      content: `${sourceBlock}${flagBlock}
+
+Generate platform-native drafts across all four platforms based STRICTLY on the source above.
+${linkRule}
+
+Platform specifications:
+- "x.single": One punchy post, ideally <= 255 characters (HARD MAX 280 characters), zero hashtags.
+- "x.thread": Array of 4 to 5 connected tweets, each ideally <= 255 characters (HARD MAX 280 characters), zero hashtags, no "1/" numbering prefixes. First tweet is a strong specific hook; last tweet lands the concrete takeaway or link.
+- "reddit.subreddit": Best matching realistic subreddit name without the "r/" prefix (e.g. "SideProject", "webdev", "nextjs", "indiehackers").
+- "reddit.title": Honest, specific, zero-clickbait builder title (<= 110 chars).
+- "reddit.body": Authentic 2-4 short paragraphs covering the problem, how it was built (grounded in real architecture/stack), and honest trade-offs/next steps. No hype, no CTA spam.
+- "linkedin.post": Crisp narrative post (120-220 words). The FIRST 190 characters must form a complete, intriguing hook BEFORE LinkedIn's "...see more" fold. End with one concrete takeaway. No engagement-bait questions like "Agree?" or hashtag walls.
+- "instagram.slides": Array of EXACTLY 5 slides for a 1080x1350 carousel. Slide 1 is the cover hook; slides 2-4 break down the core idea/build; slide 5 is the crisp takeaway. Each slide has "headline" (<= 55 chars), "body" (<= 145 chars), and optional "footnote" (<= 40 chars).
+- "instagram.caption": Short grounded caption (<= 260 chars, max 2 subtle hashtags or none).
+
+Respond with ONLY this exact JSON shape:
+{
+  "x": {
+    "single": "string",
+    "thread": ["string", "string", "string", "string"]
+  },
+  "reddit": {
+    "subreddit": "string",
+    "title": "string",
+    "body": "string"
+  },
+  "linkedin": {
+    "post": "string"
+  },
+  "instagram": {
+    "slides": [
+      { "headline": "string", "body": "string", "footnote": "string" }
+    ],
+    "caption": "string"
+  }
+}`,
+    },
+  ];
+}
+
+export function buildHooksMessages(input: {
+  platform: PlatformKey;
+  currentOpening: string;
+  cleanedIdea?: string;
+  urlContext?: UrlContext | null;
+  styleSample?: string;
+}): ChatMessage[] {
+  const sourceBlock = formatSourceContext({
+    cleanedIdea: input.cleanedIdea,
+    urlContext: input.urlContext,
+    styleSample: input.styleSample,
+  });
+
+  const platformRules: Record<PlatformKey, string> = {
+    x: "X opening tweet: max 240 chars, zero hashtags, punchy concrete observation or sharp contrast.",
+    reddit:
+      "Reddit post title: max 100 chars, honest builder tone, zero clickbait or self-promo phrasing.",
+    linkedin:
+      "LinkedIn opening lines (MUST stand strong within the first 190 characters before the '...see more' fold): crisp, concrete, no fluff.",
+    instagram:
+      "Instagram carousel Slide 1 cover headline: max 52 chars, editorial, concrete, zero hype.",
+  };
+
+  return [
+    { role: "system", content: EDITORIAL_RULES },
+    {
+      role: "user",
+      content: `${sourceBlock}
+
+Platform rule: ${platformRules[input.platform]}
+
+Current opening:
+"""
+${input.currentOpening.trim()}
+"""
+
+Write EXACTLY 3 genuinely distinct alternate opening hooks (e.g. one specific technical detail, one sharp problem/contrast, one direct observation). Stay 100% grounded in the source facts.
+
+Respond with ONLY this exact JSON shape:
+{
+  "hooks": ["string", "string", "string"]
+}`,
+    },
+  ];
+}
+
+export function buildRepoBreakdownMessages(urlContext: UrlContext): ChatMessage[] {
+  const sourceBlock = formatSourceContext({ urlContext });
+
+  return [
+    { role: "system", content: EDITORIAL_RULES },
+    {
+      role: "user",
+      content: `${sourceBlock}
+
+Write a crisp, factual 110–170 word project & codebase breakdown ready to serve as the core source note for launch posts and X threads. Cover:
+1. What the project does in one plain sentence.
+2. How it is actually built (real stack, architecture, notable routes/modules visible in the file tree and dependencies).
+3. What was recently shipped or improved (from README and recent commits, if present).
+
+Write in plain, grounded builder prose (no markdown headers, no bullet spam, no invented metrics).
+
+Respond with ONLY this exact JSON shape:
+{
+  "breakdown": "string"
+}`,
+    },
+  ];
+}
