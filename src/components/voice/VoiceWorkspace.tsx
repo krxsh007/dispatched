@@ -1,20 +1,30 @@
 "use client";
 
 import * as React from "react";
-import { AlertCircle, Mic, Upload } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowRight,
+  GitBranch,
+  ImagePlus,
+  Loader2,
+  Mic,
+  Sparkles,
+  Upload,
+} from "lucide-react";
 import { CardStudio } from "@/components/cards/CardStudio";
+import { Header, type StudioStage } from "@/components/layout/Header";
 import { PromoStudio } from "@/components/studio/PromoStudio";
 import { AudioUploader } from "@/components/voice/AudioUploader";
-import { MediaContextInput } from "@/components/voice/MediaContextInput";
+import {
+  RepoUrlPanel,
+  ScreenshotsPanel,
+  VocabularyChips,
+  processScreenshotFiles,
+} from "@/components/voice/MediaContextInput";
 import { TranscriptEditor } from "@/components/voice/TranscriptEditor";
 import { VoiceRecorder } from "@/components/voice/VoiceRecorder";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   BUILT_IN_VOICE_PROFILES,
   createEmptySession,
@@ -35,24 +45,32 @@ import type {
   VoiceProfile,
 } from "@/types/dispatched";
 
-const MODE_OPTIONS: Array<{ value: DictateMode; label: string; hint: string }> = [
-  { value: "transcribe", label: "Clean", hint: "Polished prose" },
-  { value: "codemix", label: "Code-mix", hint: "Natural mixed script" },
-  { value: "translit", label: "Romanized", hint: "Latin letters" },
+type SourceTab = "voice" | "repo" | "screenshots";
+
+const MODE_OPTIONS: Array<{ value: DictateMode; label: string }> = [
+  { value: "transcribe", label: "Clean" },
+  { value: "codemix", label: "Code-mix" },
+  { value: "translit", label: "Romanized" },
 ];
 
 export function VoiceWorkspace() {
+  const [activeStage, setActiveStage] = React.useState<StudioStage>("capture");
+  const [sourceTab, setSourceTab] = React.useState<SourceTab>("voice");
+  const [captureTab, setCaptureTab] = React.useState<"record" | "upload">("record");
+
   const [session, setSession] = React.useState<DraftSession>(() => createEmptySession());
   const [voiceProfiles, setVoiceProfiles] = React.useState<VoiceProfile[]>(
     BUILT_IN_VOICE_PROFILES
   );
   const [authorLabel, setAuthorLabel] = React.useState("Dispatched");
   const [hydrated, setHydrated] = React.useState(false);
-  const [captureTab, setCaptureTab] = React.useState<"record" | "upload">("record");
   const [mode, setMode] = React.useState<DictateMode>("transcribe");
+
   const [isProcessing, setIsProcessing] = React.useState(false);
   const [isBreakingDownRepo, setIsBreakingDownRepo] = React.useState(false);
+  const [isGeneratingFromCapture, setIsGeneratingFromCapture] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [pasteNotice, setPasteNotice] = React.useState<string | null>(null);
   const [savedAt, setSavedAt] = React.useState<string | null>(null);
 
   React.useEffect(() => {
@@ -70,6 +88,48 @@ export function VoiceWorkspace() {
     saveDraftSession(session);
     setSavedAt(new Date().toISOString());
   }, [hydrated, session]);
+
+  // Global Cmd/Ctrl+V screenshot paste across all stages/tabs.
+  React.useEffect(() => {
+    const handlePaste = (event: ClipboardEvent) => {
+      const items = event.clipboardData?.items;
+      if (!items) return;
+      const imageFiles: File[] = [];
+      for (const item of Array.from(items)) {
+        if (item.kind === "file" && item.type.startsWith("image/")) {
+          const file = item.getAsFile();
+          if (file) imageFiles.push(file);
+        }
+      }
+      if (imageFiles.length === 0) return;
+
+      event.preventDefault();
+      void (async () => {
+        const result = await processScreenshotFiles(
+          imageFiles,
+          session.mediaAttachments.length
+        );
+        if (result.error) {
+          setError(result.error);
+          return;
+        }
+        if (result.added.length > 0) {
+          setSession((prev) => ({
+            ...prev,
+            mediaAttachments: [...prev.mediaAttachments, ...result.added],
+            updatedAt: new Date().toISOString(),
+          }));
+          setPasteNotice(
+            `Attached ${result.added.length} screenshot${result.added.length > 1 ? "s" : ""} from clipboard.`
+          );
+          window.setTimeout(() => setPasteNotice(null), 2400);
+        }
+      })();
+    };
+
+    window.addEventListener("paste", handlePaste);
+    return () => window.removeEventListener("paste", handlePaste);
+  }, [session.mediaAttachments.length]);
 
   const handleTranscribe = React.useCallback(
     async (file: File) => {
@@ -160,6 +220,64 @@ export function VoiceWorkspace() {
       );
     } finally {
       setIsBreakingDownRepo(false);
+    }
+  };
+
+  const canGenerate =
+    session.cleanedIdea.trim().length > 0 || Boolean(session.urlContext);
+
+  const handleGenerateAndOpenStudio = async () => {
+    if (!canGenerate) {
+      setActiveStage("studio");
+      return;
+    }
+
+    setError(null);
+    setIsGeneratingFromCapture(true);
+    try {
+      const response = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "drafts",
+          cleanedIdea: session.cleanedIdea,
+          urlContext: session.urlContext
+            ? { ...session.urlContext, previewImageDataUrl: null }
+            : null,
+          mediaAttachments: session.mediaAttachments.map((m) => ({
+            id: m.id,
+            name: m.name,
+            caption: m.caption,
+          })),
+          styleSample: session.styleSample,
+        }),
+      });
+
+      const payload = (await response.json().catch(() => null)) as
+        | PlatformDrafts
+        | { error?: string }
+        | null;
+
+      if (!response.ok) {
+        const message =
+          payload && "error" in payload && typeof payload.error === "string"
+            ? payload.error
+            : `Generation failed (${response.status}).`;
+        throw new Error(message);
+      }
+
+      setSession((prev) => ({
+        ...prev,
+        drafts: payload as PlatformDrafts,
+        updatedAt: new Date().toISOString(),
+      }));
+      setActiveStage("studio");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not generate platform drafts."
+      );
+    } finally {
+      setIsGeneratingFromCapture(false);
     }
   };
 
@@ -262,173 +380,286 @@ export function VoiceWorkspace() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8 sm:px-6 sm:py-10">
-      {/* Editorial Hero */}
-      <section id="capture" className="scroll-mt-20 space-y-6">
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-            <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-red)]" />
-            <span>01 · Capture &amp; Source Context</span>
+    <div className="flex min-h-screen flex-col">
+      <Header
+        activeStage={activeStage}
+        onStageChange={setActiveStage}
+        hasCapture={canGenerate}
+        hasDrafts={Boolean(session.drafts)}
+        mediaCount={session.mediaAttachments.length}
+      />
+
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
+        {pasteNotice && (
+          <div className="fixed bottom-5 right-5 z-50 rounded-xl border border-emerald-500/30 bg-emerald-500 text-white px-4 py-2.5 text-xs font-semibold shadow-lg">
+            {pasteNotice}
           </div>
-          <h1 className="font-serif text-3xl tracking-tight text-foreground sm:text-4xl">
-            Speak it rough. Publish it sharp.
-          </h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Record a 30-second voice note or link a public GitHub repository. Every
-            draft, thread, and launch card stays grounded in your actual words and code.
-          </p>
-        </div>
+        )}
 
         {error && (
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-lg border border-red-500/25 bg-red-500/10 px-3.5 py-3 text-xs text-red-700 dark:text-red-300"
+            className="flex items-start gap-2.5 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-700 dark:text-red-300"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span className="leading-relaxed">{error}</span>
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-          <Card className="lg:col-span-5">
-            <CardHeader className="gap-3">
+        {/* STAGE 1: FOCUSED CAPTURE DESK */}
+        {activeStage === "capture" && (
+          <div className="flex flex-col gap-6">
+            <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="space-y-1">
-                <CardTitle>Voice capture</CardTitle>
-                <CardDescription>
-                  Record directly in your browser or upload an existing audio clip.
-                </CardDescription>
-              </div>
-
-              <div className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-muted/40 p-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCaptureTab("record");
-                    setError(null);
-                  }}
-                  className={cn(
-                    "flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
-                    captureTab === "record"
-                      ? "border border-border/80 bg-card text-foreground shadow-xs"
-                      : "border border-transparent text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  <Mic className="h-3.5 w-3.5" />
-                  <span>Record</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCaptureTab("upload");
-                    setError(null);
-                  }}
-                  className={cn(
-                    "flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
-                    captureTab === "upload"
-                      ? "border border-border/80 bg-card text-foreground shadow-xs"
-                      : "border border-transparent text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  <Upload className="h-3.5 w-3.5" />
-                  <span>Upload</span>
-                </button>
-              </div>
-            </CardHeader>
-
-            <CardContent className="flex flex-col gap-5">
-              {captureTab === "record" ? (
-                <VoiceRecorder
-                  mode={mode}
-                  isProcessing={isProcessing}
-                  onTranscribe={handleTranscribe}
-                  onError={setError}
-                />
-              ) : (
-                <AudioUploader
-                  isProcessing={isProcessing}
-                  onTranscribe={handleTranscribe}
-                  onError={setError}
-                />
-              )}
-
-              <div className="border-t border-border pt-4">
-                <p className="mb-2 text-[11px] font-medium text-muted-foreground">
-                  Output mode
+                <h1 className="font-serif text-3xl tracking-tight text-foreground sm:text-4xl">
+                  Speak it rough.{" "}
+                  <span className="italic text-[var(--primary)]">Publish it sharp.</span>
+                </h1>
+                <p className="text-sm text-muted-foreground">
+                  Drop a 30s voice note, link a public GitHub repo, or paste screenshots—then
+                  open the studio.
                 </p>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {MODE_OPTIONS.map((option) => {
-                    const active = mode === option.value;
-                    return (
-                      <button
-                        key={option.value}
-                        type="button"
-                        onClick={() => setMode(option.value)}
-                        disabled={isProcessing}
-                        title={option.hint}
-                        className={cn(
-                          "rounded-md border px-2 py-1.5 text-center text-xs font-medium transition-colors cursor-pointer disabled:opacity-50",
-                          active
-                            ? "border-foreground/30 bg-muted text-foreground"
-                            : "border-border bg-transparent text-muted-foreground hover:text-foreground"
-                        )}
-                      >
-                        {option.label}
-                      </button>
-                    );
-                  })}
-                </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
 
-          <div className="lg:col-span-7">
-            <TranscriptEditor
-              cleanedIdea={session.cleanedIdea}
-              rawTranscript={session.rawTranscript}
-              lastDictate={session.lastDictate}
-              savedAt={savedAt}
-              onChange={handleIdeaChange}
-              onClear={handleClear}
-            />
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+              {/* Unified Source Deck (ONE clean tabbed card) */}
+              <Card className="flex flex-col lg:col-span-5">
+                <CardHeader className="p-3">
+                  <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
+                    <button
+                      type="button"
+                      onClick={() => setSourceTab("voice")}
+                      className={cn(
+                        "flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-all cursor-pointer",
+                        sourceTab === "voice"
+                          ? "bg-card text-foreground shadow-xs"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      <Mic className="h-3.5 w-3.5" />
+                      <span>Voice</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setSourceTab("repo")}
+                      className={cn(
+                        "flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-all cursor-pointer",
+                        sourceTab === "repo"
+                          ? "bg-card text-foreground shadow-xs"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      <GitBranch className="h-3.5 w-3.5" />
+                      <span>Repo</span>
+                      {session.urlContext && (
+                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--secondary-accent)]" />
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setSourceTab("screenshots")}
+                      className={cn(
+                        "flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-all cursor-pointer",
+                        sourceTab === "screenshots"
+                          ? "bg-card text-foreground shadow-xs"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      <ImagePlus className="h-3.5 w-3.5" />
+                      <span>Images</span>
+                      {session.mediaAttachments.length > 0 && (
+                        <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--primary)] px-1 font-mono text-[10px] text-white">
+                          {session.mediaAttachments.length}
+                        </span>
+                      )}
+                    </button>
+                  </div>
+                </CardHeader>
+
+                <CardContent className="flex flex-1 flex-col justify-between gap-5">
+                  {sourceTab === "voice" && (
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5">
+                          <button
+                            type="button"
+                            onClick={() => setCaptureTab("record")}
+                            className={cn(
+                              "inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer",
+                              captureTab === "record"
+                                ? "bg-card text-foreground shadow-xs"
+                                : "text-muted-foreground hover:text-foreground"
+                            )}
+                          >
+                            <Mic className="h-3 w-3" />
+                            Record
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setCaptureTab("upload")}
+                            className={cn(
+                              "inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer",
+                              captureTab === "upload"
+                                ? "bg-card text-foreground shadow-xs"
+                                : "text-muted-foreground hover:text-foreground"
+                            )}
+                          >
+                            <Upload className="h-3 w-3" />
+                            Upload
+                          </button>
+                        </div>
+
+                        <div className="inline-flex gap-1">
+                          {MODE_OPTIONS.map((opt) => (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => setMode(opt.value)}
+                              disabled={isProcessing}
+                              className={cn(
+                                "rounded-md px-2 py-1 text-[10px] font-semibold transition-colors cursor-pointer",
+                                mode === opt.value
+                                  ? "bg-[var(--secondary-accent)]/15 text-[#2340d6] dark:text-[#8ea3ff]"
+                                  : "text-muted-foreground hover:text-foreground"
+                              )}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {captureTab === "record" ? (
+                        <VoiceRecorder
+                          mode={mode}
+                          isProcessing={isProcessing}
+                          onTranscribe={handleTranscribe}
+                          onError={setError}
+                        />
+                      ) : (
+                        <AudioUploader
+                          isProcessing={isProcessing}
+                          onTranscribe={handleTranscribe}
+                          onError={setError}
+                        />
+                      )}
+                    </div>
+                  )}
+
+                  {sourceTab === "repo" && (
+                    <RepoUrlPanel
+                      urlContext={session.urlContext}
+                      vocabularyTerms={session.vocabularyTerms}
+                      isBreakingDownRepo={isBreakingDownRepo}
+                      onUrlContextChange={handleUrlContextChange}
+                      onVocabularyChange={handleVocabularyChange}
+                      onBreakdownRepo={handleBreakdownRepo}
+                    />
+                  )}
+
+                  {sourceTab === "screenshots" && (
+                    <ScreenshotsPanel
+                      mediaAttachments={session.mediaAttachments}
+                      onMediaChange={handleMediaChange}
+                    />
+                  )}
+
+                  <VocabularyChips
+                    vocabularyTerms={session.vocabularyTerms}
+                    onVocabularyChange={handleVocabularyChange}
+                  />
+                </CardContent>
+              </Card>
+
+              {/* Right: Idea Sheet + Primary Stage CTA */}
+              <div className="lg:col-span-7">
+                <TranscriptEditor
+                  cleanedIdea={session.cleanedIdea}
+                  rawTranscript={session.rawTranscript}
+                  lastDictate={session.lastDictate}
+                  urlContext={session.urlContext}
+                  mediaAttachments={session.mediaAttachments}
+                  savedAt={savedAt}
+                  onChange={handleIdeaChange}
+                  onClear={handleClear}
+                  onJumpToSource={(tab) => setSourceTab(tab)}
+                  footer={
+                    <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
+                      {session.drafts && (
+                        <Button
+                          variant="outline"
+                          size="lg"
+                          onClick={() => setActiveStage("studio")}
+                        >
+                          <span>Open existing drafts</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </Button>
+                      )}
+                      <Button
+                        size="lg"
+                        onClick={() => void handleGenerateAndOpenStudio()}
+                        disabled={!canGenerate || isGeneratingFromCapture}
+                        className="flex-1 sm:flex-initial"
+                      >
+                        {isGeneratingFromCapture ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Sparkles className="h-4 w-4" />
+                        )}
+                        <span>
+                          {isGeneratingFromCapture
+                            ? "Drafting all 4 platforms..."
+                            : session.drafts
+                              ? "Regenerate & Open Studio"
+                              : "Generate Drafts & Open Studio"}
+                        </span>
+                        {!isGeneratingFromCapture && <ArrowRight className="h-4 w-4" />}
+                      </Button>
+                    </div>
+                  }
+                />
+              </div>
+            </div>
           </div>
-        </div>
+        )}
 
-        <MediaContextInput
-          mediaAttachments={session.mediaAttachments}
-          urlContext={session.urlContext}
-          vocabularyTerms={session.vocabularyTerms}
-          isBreakingDownRepo={isBreakingDownRepo}
-          onMediaChange={handleMediaChange}
-          onUrlContextChange={handleUrlContextChange}
-          onVocabularyChange={handleVocabularyChange}
-          onBreakdownRepo={handleBreakdownRepo}
-        />
-      </section>
+        {/* STAGE 2: DEDICATED PROMO STUDIO */}
+        {activeStage === "studio" && (
+          <PromoStudio
+            cleanedIdea={session.cleanedIdea}
+            urlContext={session.urlContext}
+            mediaAttachments={session.mediaAttachments}
+            styleSample={session.styleSample}
+            activeVoiceProfileId={session.activeVoiceProfileId}
+            voiceProfiles={voiceProfiles}
+            drafts={session.drafts}
+            authorLabel={authorLabel}
+            onDraftsChange={handleDraftsChange}
+            onSelectVoiceProfile={handleSelectVoiceProfile}
+            onStyleSampleChange={handleStyleSampleChange}
+            onSaveVoiceProfile={handleSaveVoiceProfile}
+            onDeleteVoiceProfile={handleDeleteVoiceProfile}
+            onBack={() => setActiveStage("capture")}
+            onNext={() => setActiveStage("cards")}
+          />
+        )}
 
-      <PromoStudio
-        cleanedIdea={session.cleanedIdea}
-        urlContext={session.urlContext}
-        mediaAttachments={session.mediaAttachments}
-        styleSample={session.styleSample}
-        activeVoiceProfileId={session.activeVoiceProfileId}
-        voiceProfiles={voiceProfiles}
-        drafts={session.drafts}
-        authorLabel={authorLabel}
-        onDraftsChange={handleDraftsChange}
-        onSelectVoiceProfile={handleSelectVoiceProfile}
-        onStyleSampleChange={handleStyleSampleChange}
-        onSaveVoiceProfile={handleSaveVoiceProfile}
-        onDeleteVoiceProfile={handleDeleteVoiceProfile}
-      />
-
-      <CardStudio
-        cleanedIdea={session.cleanedIdea}
-        drafts={session.drafts}
-        mediaAttachments={session.mediaAttachments}
-        urlContext={session.urlContext}
-        authorLabel={authorLabel}
-        onAuthorLabelChange={setAuthorLabel}
-      />
+        {/* STAGE 3: DEDICATED VISUAL CARD STUDIO */}
+        {activeStage === "cards" && (
+          <CardStudio
+            cleanedIdea={session.cleanedIdea}
+            drafts={session.drafts}
+            mediaAttachments={session.mediaAttachments}
+            urlContext={session.urlContext}
+            authorLabel={authorLabel}
+            onAuthorLabelChange={setAuthorLabel}
+            onBack={() => setActiveStage("studio")}
+          />
+        )}
+      </main>
     </div>
   );
 }

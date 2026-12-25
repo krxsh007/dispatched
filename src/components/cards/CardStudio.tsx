@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import {
+  ArrowLeft,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -14,15 +15,8 @@ import {
   type CardFormat,
   type CardTemplate,
 } from "@/components/cards/CardCanvas";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { exportNodeToPng, exportSlidesToZip } from "@/lib/export/cards";
 import { cn } from "@/lib/utils";
@@ -32,10 +26,31 @@ import type {
   UrlContext,
 } from "@/types/dispatched";
 
-const TEMPLATES: Array<{ key: CardTemplate; label: string }> = [
-  { key: "editorial", label: "Editorial" },
-  { key: "obsidian", label: "Obsidian" },
-  { key: "blueprint", label: "Blueprint" },
+const TEMPLATES: Array<{
+  key: CardTemplate;
+  label: string;
+  swatch: string;
+}> = [
+  {
+    key: "sunburst",
+    label: "Sunburst",
+    swatch: "linear-gradient(135deg, #ff5b36, #ffc04d)",
+  },
+  {
+    key: "cobalt",
+    label: "Cobalt",
+    swatch: "linear-gradient(135deg, #1630d6, #6d8bff)",
+  },
+  {
+    key: "editorial",
+    label: "Editorial",
+    swatch: "linear-gradient(135deg, #faf6ee 65%, #f9572b 100%)",
+  },
+  {
+    key: "midnight",
+    label: "Midnight",
+    swatch: "linear-gradient(135deg, #0b0e17 50%, #5b7bff 100%)",
+  },
 ];
 
 interface CardStudioProps {
@@ -45,6 +60,7 @@ interface CardStudioProps {
   urlContext: UrlContext | null;
   authorLabel: string;
   onAuthorLabelChange: (value: string) => void;
+  onBack: () => void;
 }
 
 export function CardStudio({
@@ -54,9 +70,10 @@ export function CardStudio({
   urlContext,
   authorLabel,
   onAuthorLabelChange,
+  onBack,
 }: CardStudioProps) {
   const [format, setFormat] = React.useState<CardFormat>("x-16-9");
-  const [template, setTemplate] = React.useState<CardTemplate>("editorial");
+  const [template, setTemplate] = React.useState<CardTemplate>("sunburst");
   const [activeSlideIdx, setActiveSlideIdx] = React.useState(0);
   const [selectedHeroImageId, setSelectedHeroImageId] = React.useState<string>("auto");
   const [slideImageMap, setSlideImageMap] = React.useState<Record<number, string>>({});
@@ -73,7 +90,7 @@ export function CardStudio({
     if (urlContext?.previewImageDataUrl) {
       items.push({
         id: "og-image",
-        label: "Linked URL preview",
+        label: "URL preview",
         dataUrl: urlContext.previewImageDataUrl,
       });
     }
@@ -101,7 +118,7 @@ export function CardStudio({
     return [
       {
         headline,
-        body: "Generate drafts in Promo Studio above to populate all 5 carousel slides automatically.",
+        body: "Generate drafts in Promo Studio to populate all 5 carousel slides automatically.",
         footnote: "01",
       },
     ];
@@ -161,135 +178,140 @@ export function CardStudio({
   };
 
   return (
-    <section id="cards" className="scroll-mt-20">
-      <Card>
-        <CardHeader className="flex-row flex-wrap items-start justify-between gap-4 space-y-0">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                03
-              </span>
-              <CardTitle className="font-serif text-xl font-normal tracking-tight">
-                Visual Card &amp; Carousel Studio
-              </CardTitle>
-              <Badge variant="outline" className="font-mono text-[10px]">
-                Browser PNG / ZIP
-              </Badge>
-            </div>
-            <CardDescription>
-              Export exact 1200×675 X launch cards and 1080×1350 Instagram/LinkedIn
-              carousel PNGs with your screenshots or fetched OG preview.
-            </CardDescription>
-          </div>
+    <div className="flex flex-col gap-5">
+      {/* Stage Top Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Button variant="outline" size="sm" onClick={onBack}>
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Studio</span>
+          </Button>
+          <h1 className="font-serif text-2xl tracking-tight text-foreground sm:text-3xl leading-none">
+            Visual Cards
+          </h1>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant={format === "carousel-4-5" && slides.length > 1 ? "outline" : "primary"}
+            size="sm"
+            onClick={() => void handleExportSinglePng()}
+            disabled={isExporting}
+          >
+            {isExporting ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Download className="h-3.5 w-3.5" />
+            )}
+            <span>
+              {format === "x-16-9"
+                ? "Download 16:9 PNG"
+                : `Download slide ${safeSlideIdx + 1}`}
+            </span>
+          </Button>
+
+          {format === "carousel-4-5" && slides.length > 1 && (
             <Button
-              variant="outline"
-              onClick={() => void handleExportSinglePng()}
+              size="sm"
+              onClick={() => void handleExportZip()}
               disabled={isExporting}
             >
               {isExporting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <Download className="h-4 w-4" />
+                <FolderArchive className="h-3.5 w-3.5" />
               )}
-              <span>
-                {format === "x-16-9"
-                  ? "Download 16:9 PNG"
-                  : `Download slide ${safeSlideIdx + 1}`}
-              </span>
+              <span>Download {slides.length}-slide ZIP</span>
             </Button>
+          )}
+        </div>
+      </div>
 
-            {format === "carousel-4-5" && slides.length > 1 && (
-              <Button onClick={() => void handleExportZip()} disabled={isExporting}>
-                {isExporting ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <FolderArchive className="h-4 w-4" />
-                )}
-                <span>Download {slides.length}-slide ZIP</span>
-              </Button>
-            )}
-          </div>
-        </CardHeader>
-
-        <CardContent className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Controls */}
-          <div className="space-y-5 lg:col-span-4">
+      {/* Inspector Rail + Spacious Dot-Grid Stage */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <Card className="lg:col-span-4">
+          <CardContent className="space-y-5 p-5">
             <div className="space-y-2">
-              <label className="text-xs font-medium text-foreground">Format</label>
-              <div className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-muted/40 p-1">
+              <label className="text-xs font-semibold text-foreground">Format</label>
+              <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
                 <button
                   type="button"
                   onClick={() => setFormat("x-16-9")}
                   className={cn(
-                    "rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                    "rounded-lg py-2 text-xs font-semibold transition-all cursor-pointer",
                     format === "x-16-9"
-                      ? "border border-border/80 bg-card text-foreground shadow-xs"
-                      : "border border-transparent text-muted-foreground hover:text-foreground"
+                      ? "bg-card text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
                   )}
                 >
-                  X Card (16:9)
+                  16:9 X Card
                 </button>
                 <button
                   type="button"
                   onClick={() => setFormat("carousel-4-5")}
                   className={cn(
-                    "rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                    "rounded-lg py-2 text-xs font-semibold transition-all cursor-pointer",
                     format === "carousel-4-5"
-                      ? "border border-border/80 bg-card text-foreground shadow-xs"
-                      : "border border-transparent text-muted-foreground hover:text-foreground"
+                      ? "bg-card text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
                   )}
                 >
-                  Carousel (4:5)
+                  4:5 Carousel
                 </button>
               </div>
             </div>
 
-            <div className="space-y-2">
-              <label className="text-xs font-medium text-foreground">Template</label>
-              <div className="grid grid-cols-3 gap-1.5">
-                {TEMPLATES.map((t) => (
-                  <button
-                    key={t.key}
-                    type="button"
-                    onClick={() => setTemplate(t.key)}
-                    className={cn(
-                      "rounded-md border px-2 py-2 text-xs font-medium transition-colors cursor-pointer",
-                      template === t.key
-                        ? "border-foreground/40 bg-foreground text-background"
-                        : "border-border bg-card text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    {t.label}
-                  </button>
-                ))}
+            <div className="space-y-2.5">
+              <label className="text-xs font-semibold text-foreground">Palette</label>
+              <div className="grid grid-cols-2 gap-2">
+                {TEMPLATES.map((t) => {
+                  const active = template === t.key;
+                  return (
+                    <button
+                      key={t.key}
+                      type="button"
+                      onClick={() => setTemplate(t.key)}
+                      className={cn(
+                        "flex items-center gap-2.5 rounded-xl border p-2 text-left text-xs font-semibold transition-all cursor-pointer",
+                        active
+                          ? "border-[var(--primary)] bg-[var(--primary)]/10 text-foreground"
+                          : "border-border bg-muted/20 text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      <span
+                        className="h-6 w-6 shrink-0 rounded-lg border border-black/10 shadow-xs"
+                        style={{ background: t.swatch }}
+                      />
+                      <span>{t.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">
+              <label className="text-xs font-semibold text-foreground">
                 Byline / Handle
               </label>
               <Input
                 value={authorLabel}
                 onChange={(e) => onAuthorLabelChange(e.target.value)}
                 placeholder="@krxsh007 or Dispatched"
-                className="h-9 bg-card text-xs"
+                className="bg-muted/20 text-xs"
               />
             </div>
 
             {/* Visual Picker */}
             <div className="space-y-2 border-t border-border pt-4">
               <div className="flex items-center justify-between text-xs">
-                <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
                   <ImageIcon className="h-3.5 w-3.5 text-muted-foreground" />
                   {format === "x-16-9"
                     ? "Hero visual"
                     : `Slide ${safeSlideIdx + 1} visual`}
                 </span>
                 <span className="font-mono text-[10px] text-muted-foreground">
-                  {availableImages.length} available
+                  {availableImages.length} ready
                 </span>
               </div>
 
@@ -304,12 +326,12 @@ export function CardStudio({
                     }
                   }}
                   className={cn(
-                    "rounded-md border px-2.5 py-1 text-[11px] transition-colors cursor-pointer",
+                    "rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors cursor-pointer",
                     (format === "x-16-9"
                       ? selectedHeroImageId === "none"
                       : !slideImageMap[safeSlideIdx] ||
                         slideImageMap[safeSlideIdx] === "none")
-                      ? "border-foreground/40 bg-muted font-medium text-foreground"
+                      ? "border-foreground/40 bg-muted text-foreground"
                       : "border-border text-muted-foreground hover:text-foreground"
                   )}
                 >
@@ -335,9 +357,9 @@ export function CardStudio({
                         }
                       }}
                       className={cn(
-                        "flex items-center gap-1.5 rounded-md border p-1 pr-2 text-[11px] transition-colors cursor-pointer",
+                        "flex items-center gap-1.5 rounded-lg border p-1 pr-2 text-[11px] font-medium transition-colors cursor-pointer",
                         active
-                          ? "border-foreground/40 bg-muted font-medium text-foreground"
+                          ? "border-[var(--primary)] bg-[var(--primary)]/10 text-foreground"
                           : "border-border text-muted-foreground hover:text-foreground"
                       )}
                     >
@@ -347,18 +369,11 @@ export function CardStudio({
                         alt={img.label}
                         className="h-5 w-7 rounded-sm object-cover"
                       />
-                      <span className="max-w-[110px] truncate">{img.label}</span>
+                      <span className="max-w-[95px] truncate">{img.label}</span>
                     </button>
                   );
                 })}
               </div>
-
-              {availableImages.length === 0 && (
-                <p className="text-[11px] text-muted-foreground">
-                  Upload or paste a screenshot (or link a public URL) in step 01 to
-                  embed visuals here.
-                </p>
-              )}
             </div>
 
             {format === "carousel-4-5" && slides.length > 1 && (
@@ -390,62 +405,62 @@ export function CardStudio({
                 </div>
               </div>
             )}
-          </div>
+          </CardContent>
+        </Card>
 
-          {/* Scaled Live Preview */}
-          <div className="flex items-center justify-center overflow-hidden rounded-xl border border-border bg-muted/30 p-4 lg:col-span-8">
-            {format === "x-16-9" ? (
-              <div className="w-full max-w-[640px] aspect-[16/9] relative overflow-hidden rounded-lg shadow-sm">
-                <div
-                  style={{
-                    width: "1200px",
-                    height: "675px",
-                    transform: "scale(var(--card-scale, 0.5333))",
-                    transformOrigin: "top left",
-                  }}
-                  className="[--card-scale:0.26] sm:[--card-scale:0.44] md:[--card-scale:0.5] lg:[--card-scale:0.48] xl:[--card-scale:0.5333]"
-                >
-                  <CardCanvas
-                    format="x-16-9"
-                    template={template}
-                    kicker={urlContext?.repoBreakdown?.fullName || "Dispatched"}
-                    headline={xHeadline}
-                    body={xBody}
-                    authorLabel={authorLabel}
-                    imageUrl={heroImageUrl}
-                  />
-                </div>
+        {/* Dot-Grid Stage */}
+        <div className="studio-canvas-bg flex min-h-[440px] items-center justify-center overflow-hidden rounded-2xl border border-border p-6 lg:col-span-8">
+          {format === "x-16-9" ? (
+            <div className="relative aspect-[16/9] w-full max-w-[660px] overflow-hidden rounded-xl shadow-2xl">
+              <div
+                style={{
+                  width: "1200px",
+                  height: "675px",
+                  transform: "scale(var(--card-scale, 0.55))",
+                  transformOrigin: "top left",
+                }}
+                className="[--card-scale:0.26] sm:[--card-scale:0.46] md:[--card-scale:0.52] lg:[--card-scale:0.50] xl:[--card-scale:0.55]"
+              >
+                <CardCanvas
+                  format="x-16-9"
+                  template={template}
+                  kicker={urlContext?.repoBreakdown?.fullName || "Dispatched"}
+                  headline={xHeadline}
+                  body={xBody}
+                  authorLabel={authorLabel}
+                  imageUrl={heroImageUrl}
+                />
               </div>
-            ) : (
-              <div className="w-[324px] h-[405px] relative overflow-hidden rounded-lg shadow-sm sm:w-[378px] sm:h-[472px]">
-                <div
-                  style={{
-                    width: "1080px",
-                    height: "1350px",
-                    transformOrigin: "top left",
-                  }}
-                  className="scale-[0.3] sm:scale-[0.35]"
-                >
-                  <CardCanvas
-                    format="carousel-4-5"
-                    template={template}
-                    kicker="Dispatched"
-                    headline={slides[safeSlideIdx]?.headline || ""}
-                    body={slides[safeSlideIdx]?.body}
-                    footnote={slides[safeSlideIdx]?.footnote}
-                    authorLabel={authorLabel}
-                    imageUrl={getSlideImage(safeSlideIdx)}
-                    slideIndex={safeSlideIdx}
-                    slideTotal={slides.length}
-                  />
-                </div>
+            </div>
+          ) : (
+            <div className="relative h-[432px] w-[346px] overflow-hidden rounded-xl shadow-2xl sm:h-[513px] sm:w-[410px]">
+              <div
+                style={{
+                  width: "1080px",
+                  height: "1350px",
+                  transformOrigin: "top left",
+                }}
+                className="scale-[0.32] sm:scale-[0.38]"
+              >
+                <CardCanvas
+                  format="carousel-4-5"
+                  template={template}
+                  kicker="Dispatched"
+                  headline={slides[safeSlideIdx]?.headline || ""}
+                  body={slides[safeSlideIdx]?.body}
+                  footnote={slides[safeSlideIdx]?.footnote}
+                  authorLabel={authorLabel}
+                  imageUrl={getSlideImage(safeSlideIdx)}
+                  slideIndex={safeSlideIdx}
+                  slideTotal={slides.length}
+                />
               </div>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+            </div>
+          )}
+        </div>
+      </div>
 
-      {/* Offscreen native-pixel export targets (always exact 1200x675 / 1080x1350) */}
+      {/* Offscreen native-pixel export targets */}
       <div
         aria-hidden="true"
         style={{
@@ -485,6 +500,6 @@ export function CardStudio({
           />
         ))}
       </div>
-    </section>
+    </div>
   );
 }

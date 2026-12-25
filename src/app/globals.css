@@ -11,6 +11,11 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
   --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-cobalt: var(--secondary-accent);
+  --color-emerald-accent: var(--accent-emerald);
+  --color-amber-accent: var(--accent-amber);
   --color-accent-red: var(--accent-red);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-serif: var(--font-instrument-serif), Georgia, "Times New Roman", serif;
@@ -18,27 +23,37 @@
 }
 
 :root {
-  --background: #f7f5f0;
-  --foreground: #141413;
+  --background: #f8f7f3;
+  --foreground: #0f172a;
   --card: #ffffff;
-  --card-foreground: #141413;
-  --muted: #eeebe4;
-  --muted-foreground: #6b6860;
-  --border: #e3dfd6;
-  --ring: #141413;
+  --card-foreground: #0f172a;
+  --muted: #eef0f5;
+  --muted-foreground: #526075;
+  --border: #dce1eb;
+  --ring: #f9572b;
+  --primary: #f9572b;
+  --primary-foreground: #ffffff;
+  --secondary-accent: #3b5bff;
+  --accent-emerald: #059669;
+  --accent-amber: #d97706;
   --accent-red: #dc2626;
 }
 
 .dark {
-  --background: #0c0c0b;
-  --foreground: #f4f3ee;
-  --card: #141413;
-  --card-foreground: #f4f3ee;
-  --muted: #1c1c1a;
-  --muted-foreground: #9c988e;
-  --border: #282724;
-  --ring: #f4f3ee;
-  --accent-red: #ef4444;
+  --background: #0b0e17;
+  --foreground: #f8fafc;
+  --card: #121726;
+  --card-foreground: #f8fafc;
+  --muted: #1a2135;
+  --muted-foreground: #94a3b8;
+  --border: #27314a;
+  --ring: #ff6438;
+  --primary: #ff6438;
+  --primary-foreground: #ffffff;
+  --secondary-accent: #5b7bff;
+  --accent-emerald: #34d399;
+  --accent-amber: #fbbf24;
+  --accent-red: #f87171;
 }
 
 * {
@@ -58,6 +73,31 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+body {
+  background-image:
+    radial-gradient(ellipse 65% 45% at 15% -10%, rgba(249, 87, 43, 0.08), transparent 60%),
+    radial-gradient(ellipse 55% 40% at 90% -5%, rgba(59, 91, 255, 0.08), transparent 60%);
+  background-attachment: fixed;
+}
+
+.dark body {
+  background-image:
+    radial-gradient(ellipse 65% 45% at 15% -10%, rgba(255, 100, 56, 0.14), transparent 60%),
+    radial-gradient(ellipse 55% 40% at 90% -5%, rgba(91, 123, 255, 0.14), transparent 60%);
+}
+
+.studio-canvas-bg {
+  background-color: var(--muted);
+  background-image: radial-gradient(rgba(100, 116, 139, 0.28) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.dark .studio-canvas-bg {
+  background-color: #090c14;
+  background-image: radial-gradient(rgba(148, 163, 184, 0.18) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
 ::selection {
-  background-color: rgba(220, 38, 38, 0.16);
+  background-color: rgba(249, 87, 43, 0.22);
 }

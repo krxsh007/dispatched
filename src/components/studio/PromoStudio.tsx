@@ -3,6 +3,8 @@
 import * as React from "react";
 import {
   AlertCircle,
+  ArrowLeft,
+  ArrowRight,
   Check,
   Copy,
   ExternalLink,
@@ -16,13 +18,7 @@ import { StyleSampleInput } from "@/components/studio/StyleSampleInput";
 import { TweetThreadEditor } from "@/components/studio/TweetThreadEditor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -35,11 +31,37 @@ import type {
   VoiceProfile,
 } from "@/types/dispatched";
 
-const PLATFORM_TABS: Array<{ key: PlatformKey; label: string }> = [
-  { key: "x", label: "X" },
-  { key: "reddit", label: "Reddit" },
-  { key: "linkedin", label: "LinkedIn" },
-  { key: "instagram", label: "Instagram" },
+const PLATFORM_TABS: Array<{
+  key: PlatformKey;
+  label: string;
+  activeClass: string;
+  dotColor: string;
+}> = [
+  {
+    key: "x",
+    label: "X",
+    activeClass: "bg-[#1e3af8] text-white shadow-sm",
+    dotColor: "#3b5bff",
+  },
+  {
+    key: "reddit",
+    label: "Reddit",
+    activeClass: "bg-[#ff4500] text-white shadow-sm",
+    dotColor: "#ff4500",
+  },
+  {
+    key: "linkedin",
+    label: "LinkedIn",
+    activeClass: "bg-[#0a66c2] text-white shadow-sm",
+    dotColor: "#0a66c2",
+  },
+  {
+    key: "instagram",
+    label: "Instagram",
+    activeClass:
+      "bg-gradient-to-r from-[#e1306c] to-[#f77737] text-white shadow-sm",
+    dotColor: "#e1306c",
+  },
 ];
 
 interface PromoStudioProps {
@@ -56,7 +78,8 @@ interface PromoStudioProps {
   onStyleSampleChange: (sample: string) => void;
   onSaveVoiceProfile: (name: string, sample: string) => void;
   onDeleteVoiceProfile: (id: string) => void;
-  onActivePlatformChange?: (platform: PlatformKey) => void;
+  onBack: () => void;
+  onNext: () => void;
 }
 
 export function PromoStudio({
@@ -73,7 +96,8 @@ export function PromoStudio({
   onStyleSampleChange,
   onSaveVoiceProfile,
   onDeleteVoiceProfile,
-  onActivePlatformChange,
+  onBack,
+  onNext,
 }: PromoStudioProps) {
   const [activeTab, setActiveTab] = React.useState<PlatformKey>("x");
   const [isGenerating, setIsGenerating] = React.useState(false);
@@ -94,28 +118,22 @@ export function PromoStudio({
 
   const sourceModeLabel =
     hasIdea && hasRepo
-      ? "Voice + Repo Hybrid"
+      ? "Voice + Repo"
       : hasRepo
-        ? "Repo-Only Launch"
+        ? "Repo-Only"
         : hasIdea && hasUrl
-          ? "Voice + URL Context"
+          ? "Voice + URL"
           : hasIdea
             ? "Voice Note"
-            : "Add voice note or URL";
+            : "No source yet";
 
   const previewImageUrl =
     mediaAttachments[0]?.dataUrl ?? urlContext?.previewImageDataUrl ?? null;
-
-  const handleTabChange = (key: PlatformKey) => {
-    setActiveTab(key);
-    onActivePlatformChange?.(key);
-  };
 
   const handleGenerate = async () => {
     if (!canGenerate) return;
     setError(null);
     setIsGenerating(true);
-
     try {
       const response = await fetch("/api/generate", {
         method: "POST",
@@ -216,27 +234,18 @@ export function PromoStudio({
     if (activeTab === "x") {
       const nextThread = [...drafts.x.thread];
       if (nextThread.length > 0) nextThread[0] = hook;
-      onDraftsChange({
-        ...drafts,
-        x: { single: hook, thread: nextThread },
-      });
+      onDraftsChange({ ...drafts, x: { single: hook, thread: nextThread } });
       return;
     }
     if (activeTab === "reddit") {
-      onDraftsChange({
-        ...drafts,
-        reddit: { ...drafts.reddit, title: hook },
-      });
+      onDraftsChange({ ...drafts, reddit: { ...drafts.reddit, title: hook } });
       return;
     }
     if (activeTab === "linkedin") {
       const paragraphs = drafts.linkedin.post.split(/\n\n+/);
       if (paragraphs.length > 1) {
         paragraphs[0] = hook;
-        onDraftsChange({
-          ...drafts,
-          linkedin: { post: paragraphs.join("\n\n") },
-        });
+        onDraftsChange({ ...drafts, linkedin: { post: paragraphs.join("\n\n") } });
       } else {
         onDraftsChange({
           ...drafts,
@@ -257,15 +266,9 @@ export function PromoStudio({
 
   const getActiveCopyText = (): string => {
     if (!drafts) return "";
-    if (activeTab === "x") {
-      return drafts.x.thread.join("\n\n---\n\n");
-    }
-    if (activeTab === "reddit") {
-      return `${drafts.reddit.title}\n\n${drafts.reddit.body}`;
-    }
-    if (activeTab === "linkedin") {
-      return drafts.linkedin.post;
-    }
+    if (activeTab === "x") return drafts.x.thread.join("\n\n---\n\n");
+    if (activeTab === "reddit") return `${drafts.reddit.title}\n\n${drafts.reddit.body}`;
+    if (activeTab === "linkedin") return drafts.linkedin.post;
     const slideText = drafts.instagram.slides
       .map((s, i) => `Slide ${i + 1}: ${s.headline}\n${s.body}`)
       .join("\n\n");
@@ -288,8 +291,11 @@ export function PromoStudio({
     if (activeTab === "x") {
       const text = drafts.x.single || drafts.x.thread[0] || "";
       await copyText("composer", text);
-      const url = `https://x.com/intent/post?text=${encodeURIComponent(text)}`;
-      window.open(url, "_blank", "noopener,noreferrer");
+      window.open(
+        `https://x.com/intent/post?text=${encodeURIComponent(text)}`,
+        "_blank",
+        "noopener,noreferrer"
+      );
       return;
     }
     if (activeTab === "reddit") {
@@ -328,350 +334,357 @@ export function PromoStudio({
   const activeHooks = hookOptions[activeTab] ?? [];
 
   return (
-    <section id="studio" className="scroll-mt-20">
-      <Card>
-        <CardHeader className="flex-row flex-wrap items-start justify-between gap-4 space-y-0">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                02
-              </span>
-              <CardTitle className="font-serif text-xl font-normal tracking-tight">
-                Promo Studio
-              </CardTitle>
-              <Badge variant="outline" className="font-mono text-[10px]">
-                Sarvam 105B
-              </Badge>
-            </div>
-            <CardDescription>
-              Zero invented claims. Generates grounded drafts for X, Reddit, LinkedIn, and
-              Instagram straight from your voice note or linked repo.
-            </CardDescription>
+    <div className="flex flex-col gap-5">
+      {/* Stage Top Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Button variant="outline" size="sm" onClick={onBack}>
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Capture</span>
+          </Button>
+          <div>
+            <h1 className="font-serif text-2xl tracking-tight text-foreground sm:text-3xl leading-none">
+              Promo Studio
+            </h1>
           </div>
+          <Badge variant={canGenerate ? "cobalt" : "outline"}>{sourceModeLabel}</Badge>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={canGenerate ? "success" : "outline"} className="text-[11px]">
-              {sourceModeLabel}
-            </Badge>
-            <Button onClick={handleGenerate} disabled={!canGenerate || isGenerating}>
-              {isGenerating ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : drafts ? (
-                <RefreshCw className="h-4 w-4" />
-              ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void handleGenerate()}
+            disabled={!canGenerate || isGenerating}
+          >
+            {isGenerating ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : drafts ? (
+              <RefreshCw className="h-3.5 w-3.5" />
+            ) : (
+              <Sparkles className="h-3.5 w-3.5" />
+            )}
+            <span>{isGenerating ? "Drafting..." : drafts ? "Regenerate" : "Generate"}</span>
+          </Button>
+          <Button size="sm" onClick={onNext}>
+            <span>Design Visual Cards</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      </div>
+
+      <StyleSampleInput
+        profiles={voiceProfiles}
+        activeProfileId={activeVoiceProfileId}
+        styleSample={styleSample}
+        onSelectProfile={onSelectVoiceProfile}
+        onStyleChange={onStyleSampleChange}
+        onSaveProfile={onSaveVoiceProfile}
+        onDeleteProfile={onDeleteVoiceProfile}
+      />
+
+      {error && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-700 dark:text-red-300"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {!drafts && !isGenerating && (
+        <Card className="border-dashed bg-card/60">
+          <CardContent className="flex flex-col items-center gap-3 py-14 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--primary)]/12 text-[var(--primary)]">
+              <Sparkles className="h-6 w-6" />
+            </div>
+            <h2 className="font-serif text-2xl text-foreground">
+              No drafts generated yet
+            </h2>
+            <p className="max-w-md text-xs leading-relaxed text-muted-foreground">
+              Go back to Capture to add a voice note or GitHub repo, or click below if your
+              source is already ready.
+            </p>
+            <div className="flex items-center gap-2 pt-2">
+              <Button variant="outline" onClick={onBack}>
+                <ArrowLeft className="h-4 w-4" />
+                Back to Capture
+              </Button>
+              <Button onClick={() => void handleGenerate()} disabled={!canGenerate}>
                 <Sparkles className="h-4 w-4" />
-              )}
-              <span>
-                {isGenerating
-                  ? "Drafting..."
-                  : drafts
-                    ? "Regenerate drafts"
-                    : "Generate drafts"}
-              </span>
-            </Button>
+                Generate all 4 platforms
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {isGenerating && !drafts && (
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <div className="h-80 animate-pulse rounded-2xl border border-border bg-card lg:col-span-7" />
+          <div className="h-80 animate-pulse rounded-2xl border border-border bg-card lg:col-span-5" />
+        </div>
+      )}
+
+      {drafts && (
+        <div className="flex flex-col gap-5">
+          {/* Colorful Platform Tabs + Action Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-card p-1 shadow-xs">
+              {PLATFORM_TABS.map(({ key, label, activeClass, dotColor }) => {
+                const active = activeTab === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setActiveTab(key)}
+                    className={cn(
+                      "flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer",
+                      active
+                        ? activeClass
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    )}
+                  >
+                    {!active && (
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: dotColor }}
+                      />
+                    )}
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={handleGenerateHooks}
+                disabled={isGeneratingHooks}
+              >
+                {isGeneratingHooks ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Wand2 className="h-3.5 w-3.5 text-[var(--secondary-accent)]" />
+                )}
+                <span>3 alternate hooks</span>
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void copyText("active", getActiveCopyText())}
+              >
+                {copiedKey === "active" ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-500" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                <span>{copiedKey === "active" ? "Copied" : "Copy"}</span>
+              </Button>
+              <Button size="sm" variant="ink" onClick={() => void handleOpenComposer()}>
+                <ExternalLink className="h-3.5 w-3.5" />
+                <span>
+                  {copiedKey === "composer"
+                    ? "Copied & opened"
+                    : activeTab === "x"
+                      ? "Post on X"
+                      : activeTab === "reddit"
+                        ? "Open Reddit"
+                        : activeTab === "linkedin"
+                          ? "Open LinkedIn"
+                          : "Open Instagram"}
+                </span>
+              </Button>
+            </div>
           </div>
-        </CardHeader>
 
-        <CardContent className="space-y-5">
-          <StyleSampleInput
-            profiles={voiceProfiles}
-            activeProfileId={activeVoiceProfileId}
-            styleSample={styleSample}
-            onSelectProfile={onSelectVoiceProfile}
-            onStyleChange={onStyleSampleChange}
-            onSaveProfile={onSaveVoiceProfile}
-            onDeleteProfile={onDeleteVoiceProfile}
-          />
-
-          {error && (
-            <div
-              role="alert"
-              className="flex items-start gap-2.5 rounded-lg border border-red-500/25 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300"
-            >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{error}</span>
+          {/* Alternate Hooks Strip */}
+          {activeHooks.length > 0 && (
+            <div className="grid grid-cols-1 gap-2.5 rounded-2xl border border-[var(--secondary-accent)]/25 bg-[var(--secondary-accent)]/5 p-3.5 md:grid-cols-3">
+              {activeHooks.map((hook, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => handleApplyHook(hook)}
+                  className="rounded-xl border border-border bg-card p-3 text-left text-xs leading-relaxed text-foreground transition-all hover:border-[var(--secondary-accent)] hover:shadow-xs cursor-pointer"
+                >
+                  <span className="mb-1 inline-block rounded-full bg-[var(--secondary-accent)]/12 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#2340d6] dark:text-[#8ea3ff]">
+                    Hook 0{idx + 1} · Click to swap
+                  </span>
+                  <p>{hook}</p>
+                </button>
+              ))}
             </div>
           )}
 
-          {!drafts && !isGenerating && (
-            <div className="rounded-xl border border-dashed border-border bg-muted/15 px-6 py-10 text-center">
-              <p className="font-serif text-lg text-foreground">
-                Ready when you are.
-              </p>
-              <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">
-                Record or upload a voice note above, or paste a public GitHub repository
-                URL, then click <strong className="text-foreground">Generate drafts</strong>{" "}
-                to produce platform-native copy and live previews.
-              </p>
-            </div>
-          )}
+          {/* Side-by-Side Editor + Authentic Live Preview */}
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+            <Card className="lg:col-span-7">
+              <CardContent className="p-5">
+                {activeTab === "x" && (
+                  <TweetThreadEditor
+                    single={drafts.x.single}
+                    thread={drafts.x.thread}
+                    onSingleChange={(single) =>
+                      onDraftsChange({ ...drafts, x: { ...drafts.x, single } })
+                    }
+                    onThreadChange={(thread) =>
+                      onDraftsChange({ ...drafts, x: { ...drafts.x, thread } })
+                    }
+                  />
+                )}
 
-          {isGenerating && !drafts && (
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-              <div className="h-64 animate-pulse rounded-xl border border-border bg-muted/40 lg:col-span-7" />
-              <div className="h-64 animate-pulse rounded-xl border border-border bg-muted/40 lg:col-span-5" />
-            </div>
-          )}
-
-          {drafts && (
-            <div className="space-y-5">
-              {/* Platform Tabs & Actions */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-                <div className="flex items-center gap-1 rounded-lg border border-border bg-muted/40 p-1">
-                  {PLATFORM_TABS.map(({ key, label }) => {
-                    const active = activeTab === key;
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => handleTabChange(key)}
-                        className={cn(
-                          "rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
-                          active
-                            ? "border border-border/80 bg-card text-foreground shadow-xs"
-                            : "border border-transparent text-muted-foreground hover:text-foreground"
-                        )}
-                      >
-                        {label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={handleGenerateHooks}
-                    disabled={isGeneratingHooks}
-                  >
-                    {isGeneratingHooks ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Wand2 className="h-3.5 w-3.5" />
-                    )}
-                    <span>3 alternate hooks</span>
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => void copyText("active", getActiveCopyText())}
-                  >
-                    {copiedKey === "active" ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-500" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                    <span>{copiedKey === "active" ? "Copied" : "Copy draft"}</span>
-                  </Button>
-                  <Button size="sm" onClick={() => void handleOpenComposer()}>
-                    <ExternalLink className="h-3.5 w-3.5" />
-                    <span>
-                      {copiedKey === "composer"
-                        ? "Copied & opened"
-                        : activeTab === "x"
-                          ? "Open X composer"
-                          : activeTab === "reddit"
-                            ? "Copy & open Reddit"
-                            : activeTab === "linkedin"
-                              ? "Copy & open LinkedIn"
-                              : "Copy caption & open IG"}
-                    </span>
-                  </Button>
-                </div>
-              </div>
-
-              {/* Alternate Hooks Picker */}
-              {activeHooks.length > 0 && (
-                <div className="rounded-lg border border-border bg-muted/25 p-3.5 space-y-2">
-                  <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                    Click to swap the opening line
-                  </p>
-                  <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-                    {activeHooks.map((hook, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => handleApplyHook(hook)}
-                        className="rounded-lg border border-border bg-card p-3 text-left text-xs leading-relaxed text-foreground transition-colors hover:border-foreground/40 cursor-pointer"
-                      >
-                        <span className="mb-1 block font-mono text-[10px] text-muted-foreground">
-                          Option 0{idx + 1}
-                        </span>
-                        {hook}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Split Editor + Authentic Live Preview */}
-              <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-                <div className="lg:col-span-7">
-                  {activeTab === "x" && (
-                    <TweetThreadEditor
-                      single={drafts.x.single}
-                      thread={drafts.x.thread}
-                      onSingleChange={(single) =>
-                        onDraftsChange({ ...drafts, x: { ...drafts.x, single } })
-                      }
-                      onThreadChange={(thread) =>
-                        onDraftsChange({ ...drafts, x: { ...drafts.x, thread } })
-                      }
-                    />
-                  )}
-
-                  {activeTab === "reddit" && (
-                    <div className="space-y-4">
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                        <div className="space-y-1.5">
-                          <label className="text-xs font-medium text-foreground">
-                            Subreddit
-                          </label>
-                          <div className="flex items-center rounded-lg border border-border bg-card px-2.5">
-                            <span className="font-mono text-xs text-muted-foreground">
-                              r/
-                            </span>
-                            <input
-                              type="text"
-                              value={drafts.reddit.subreddit}
-                              onChange={(e) =>
-                                onDraftsChange({
-                                  ...drafts,
-                                  reddit: {
-                                    ...drafts.reddit,
-                                    subreddit: e.target.value.replace(/^r\//i, ""),
-                                  },
-                                })
-                              }
-                              className="h-9 w-full bg-transparent px-1 text-sm text-foreground focus:outline-none"
-                            />
-                          </div>
-                        </div>
-                        <div className="space-y-1.5 sm:col-span-2">
-                          <label className="text-xs font-medium text-foreground">
-                            Post title
-                          </label>
-                          <Input
-                            value={drafts.reddit.title}
+                {activeTab === "reddit" && (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-semibold text-foreground">
+                          Subreddit
+                        </label>
+                        <div className="flex items-center rounded-lg border border-border bg-muted/20 px-2.5">
+                          <span className="font-mono text-xs text-muted-foreground">r/</span>
+                          <input
+                            type="text"
+                            value={drafts.reddit.subreddit}
                             onChange={(e) =>
                               onDraftsChange({
                                 ...drafts,
-                                reddit: { ...drafts.reddit, title: e.target.value },
+                                reddit: {
+                                  ...drafts.reddit,
+                                  subreddit: e.target.value.replace(/^r\//i, ""),
+                                },
                               })
                             }
-                            className="bg-card"
+                            className="h-9 w-full bg-transparent px-1 text-sm text-foreground focus:outline-none"
                           />
                         </div>
                       </div>
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-medium text-foreground">
-                          Breakdown body
+                      <div className="space-y-1.5 sm:col-span-2">
+                        <label className="text-xs font-semibold text-foreground">
+                          Post title
                         </label>
-                        <Textarea
-                          value={drafts.reddit.body}
+                        <Input
+                          value={drafts.reddit.title}
                           onChange={(e) =>
                             onDraftsChange({
                               ...drafts,
-                              reddit: { ...drafts.reddit, body: e.target.value },
+                              reddit: { ...drafts.reddit, title: e.target.value },
                             })
                           }
-                          className="min-h-[260px] bg-card"
+                          className="bg-muted/20"
                         />
                       </div>
                     </div>
-                  )}
-
-                  {activeTab === "linkedin" && (
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <label className="text-xs font-medium text-foreground">
-                          LinkedIn post
-                        </label>
-                        <span className="font-mono text-[11px] text-muted-foreground">
-                          {drafts.linkedin.post.length} chars · hook lands before ~210
-                        </span>
-                      </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-foreground">
+                        Breakdown body
+                      </label>
                       <Textarea
-                        value={drafts.linkedin.post}
+                        value={drafts.reddit.body}
                         onChange={(e) =>
                           onDraftsChange({
                             ...drafts,
-                            linkedin: { post: e.target.value },
+                            reddit: { ...drafts.reddit, body: e.target.value },
                           })
                         }
-                        className="min-h-[300px] bg-card"
+                        className="min-h-[290px] bg-muted/20"
                       />
                     </div>
-                  )}
+                  </div>
+                )}
 
-                  {activeTab === "instagram" && (
-                    <div className="space-y-4">
-                      <div className="space-y-3">
-                        {drafts.instagram.slides.map((slide, idx) => (
-                          <div
-                            key={idx}
-                            className="space-y-2 rounded-lg border border-border bg-muted/15 p-3"
-                          >
-                            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                              <span>Slide 0{idx + 1}</span>
-                              <span>1080×1350</span>
-                            </div>
-                            <Input
-                              value={slide.headline}
-                              onChange={(e) =>
-                                updateSlide(idx, { headline: e.target.value })
-                              }
-                              placeholder="Slide headline"
-                              className="h-8 bg-card text-xs font-medium"
-                            />
-                            <Textarea
-                              value={slide.body}
-                              onChange={(e) => updateSlide(idx, { body: e.target.value })}
-                              placeholder="Slide copy"
-                              className="min-h-[58px] bg-card text-xs"
-                            />
-                          </div>
-                        ))}
-                      </div>
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-medium text-foreground">
-                          Caption
-                        </label>
-                        <Textarea
-                          value={drafts.instagram.caption}
-                          onChange={(e) =>
-                            onDraftsChange({
-                              ...drafts,
-                              instagram: {
-                                ...drafts.instagram,
-                                caption: e.target.value,
-                              },
-                            })
-                          }
-                          className="min-h-[84px] bg-card text-xs"
-                        />
-                      </div>
+                {activeTab === "linkedin" && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-semibold text-foreground">
+                        LinkedIn post
+                      </label>
+                      <span className="font-mono text-[11px] text-muted-foreground">
+                        {drafts.linkedin.post.length} chars · hook lands before ~210
+                      </span>
                     </div>
-                  )}
-                </div>
+                    <Textarea
+                      value={drafts.linkedin.post}
+                      onChange={(e) =>
+                        onDraftsChange({
+                          ...drafts,
+                          linkedin: { post: e.target.value },
+                        })
+                      }
+                      className="min-h-[340px] bg-muted/20"
+                    />
+                  </div>
+                )}
 
-                <div className="lg:col-span-5">
-                  <PlatformPreviews
-                    platform={activeTab}
-                    x={drafts.x}
-                    reddit={drafts.reddit}
-                    linkedin={drafts.linkedin}
-                    instagram={drafts.instagram}
-                    authorLabel={authorLabel}
-                    previewImageUrl={previewImageUrl}
-                  />
-                </div>
-              </div>
+                {activeTab === "instagram" && (
+                  <div className="space-y-4">
+                    <div className="space-y-2.5">
+                      {drafts.instagram.slides.map((slide, idx) => (
+                        <div
+                          key={idx}
+                          className="space-y-2 rounded-xl border border-border bg-muted/20 p-3"
+                        >
+                          <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                            <span>Slide 0{idx + 1}</span>
+                            <span>1080×1350</span>
+                          </div>
+                          <Input
+                            value={slide.headline}
+                            onChange={(e) =>
+                              updateSlide(idx, { headline: e.target.value })
+                            }
+                            placeholder="Slide headline"
+                            className="h-8 bg-card text-xs font-semibold"
+                          />
+                          <Textarea
+                            value={slide.body}
+                            onChange={(e) => updateSlide(idx, { body: e.target.value })}
+                            placeholder="Slide copy"
+                            className="min-h-[56px] bg-card text-xs"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-foreground">
+                        Caption
+                      </label>
+                      <Textarea
+                        value={drafts.instagram.caption}
+                        onChange={(e) =>
+                          onDraftsChange({
+                            ...drafts,
+                            instagram: {
+                              ...drafts.instagram,
+                              caption: e.target.value,
+                            },
+                          })
+                        }
+                        className="min-h-[84px] bg-muted/20 text-xs"
+                      />
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <div className="lg:col-span-5">
+              <PlatformPreviews
+                platform={activeTab}
+                x={drafts.x}
+                reddit={drafts.reddit}
+                linkedin={drafts.linkedin}
+                instagram={drafts.instagram}
+                authorLabel={authorLabel}
+                previewImageUrl={previewImageUrl}
+              />
             </div>
-          )}
-        </CardContent>
-      </Card>
-    </section>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

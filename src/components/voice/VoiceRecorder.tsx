@@ -226,13 +226,17 @@ export function VoiceRecorder({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="rounded-lg border border-border bg-muted/30 p-4">
+      <div className="rounded-xl border border-border bg-muted/40 p-4">
         <div className="mb-3 flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2 font-medium text-foreground">
+          <div className="flex items-center gap-2 font-semibold text-foreground">
             <span
               className={cn(
                 "h-2 w-2 rounded-full",
-                isRecording ? "bg-red-500 animate-pulse" : "bg-muted-foreground/40"
+                isRecording
+                  ? "bg-[var(--primary)] animate-pulse"
+                  : recordedFile
+                    ? "bg-emerald-500"
+                    : "bg-muted-foreground/40"
               )}
             />
             <span>{isRecording ? "Recording..." : recordedFile ? "Clip ready" : "Ready"}</span>
@@ -251,7 +255,11 @@ export function VoiceRecorder({
               key={idx}
               className={cn(
                 "w-full rounded-full transition-[height,background-color] duration-75",
-                isRecording ? "bg-foreground" : "bg-border"
+                isRecording
+                  ? "bg-gradient-to-t from-[var(--primary)] to-amber-400"
+                  : recordedFile
+                    ? "bg-[var(--secondary-accent)]/45"
+                    : "bg-border"
               )}
               style={{
                 height: `${Math.round(level * 100)}%`,
@@ -261,11 +269,13 @@ export function VoiceRecorder({
           ))}
         </div>
 
-        <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-border/60">
+        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-border/70">
           <div
             className={cn(
-              "h-full transition-[width] duration-100",
-              isRecording ? "bg-foreground" : "bg-muted-foreground/50"
+              "h-full rounded-full transition-[width] duration-100",
+              isRecording
+                ? "bg-gradient-to-r from-[var(--primary)] to-amber-400"
+                : "bg-[var(--secondary-accent)]"
             )}
             style={{ width: `${progressPct}%` }}
           />

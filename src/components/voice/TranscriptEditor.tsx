@@ -1,7 +1,17 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, Check, ChevronDown, ChevronUp, Copy, Trash2 } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  GitBranch,
+  Globe,
+  Image as ImageIcon,
+  Trash2,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,24 +22,32 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import type { DictateResult } from "@/types/dispatched";
+import type { DictateResult, MediaAttachment, UrlContext } from "@/types/dispatched";
 
 interface TranscriptEditorProps {
   cleanedIdea: string;
   rawTranscript: string;
   lastDictate: DictateResult | null;
+  urlContext: UrlContext | null;
+  mediaAttachments: MediaAttachment[];
   savedAt: string | null;
   onChange: (value: string) => void;
   onClear: () => void;
+  onJumpToSource: (tab: "repo" | "screenshots") => void;
+  footer?: React.ReactNode;
 }
 
 export function TranscriptEditor({
   cleanedIdea,
   rawTranscript,
   lastDictate,
+  urlContext,
+  mediaAttachments,
   savedAt,
   onChange,
   onClear,
+  onJumpToSource,
+  footer,
 }: TranscriptEditorProps) {
   const [copied, setCopied] = React.useState(false);
   const [showRaw, setShowRaw] = React.useState(false);
@@ -45,20 +63,20 @@ export function TranscriptEditor({
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1600);
     } catch {
-      // Clipboard API unavailable in restricted contexts.
+      // Clipboard API unavailable.
     }
   };
 
   return (
-    <Card className="flex flex-col">
+    <Card className="flex h-full flex-col">
       <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
         <div className="space-y-1">
-          <CardTitle>Cleaned idea</CardTitle>
+          <CardTitle className="text-base">Idea Sheet</CardTitle>
           <CardDescription>
-            Editable text autosaved in your browser&apos;s local storage.
+            Your cleaned spoken note or repo breakdown—source of truth for every post.
           </CardDescription>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1">
           <Button
             variant="ghost"
             size="sm"
@@ -76,8 +94,9 @@ export function TranscriptEditor({
             variant="ghost"
             size="sm"
             onClick={onClear}
-            disabled={!cleanedIdea && !rawTranscript}
-            aria-label="Clear transcript"
+            disabled={!cleanedIdea && !rawTranscript && !urlContext && mediaAttachments.length === 0}
+            aria-label="Clear workspace"
+            title="Clear workspace"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </Button>
@@ -85,29 +104,58 @@ export function TranscriptEditor({
       </CardHeader>
 
       <CardContent className="flex flex-1 flex-col gap-4">
-        {lastDictate && (
+        {/* Attached Source Strip */}
+        {(lastDictate || urlContext || mediaAttachments.length > 0) && (
           <div className="flex flex-wrap items-center gap-1.5">
-            {lastDictate.languageCode && (
-              <Badge variant="outline" className="font-mono">
-                {lastDictate.languageCode}
+            {lastDictate && (
+              <Badge variant={lastDictate.degraded ? "warning" : "success"}>
+                {lastDictate.degraded ? (
+                  <AlertTriangle className="h-3 w-3" />
+                ) : (
+                  <Check className="h-3 w-3" />
+                )}
+                <span>
+                  Dictate
+                  {lastDictate.languageCode ? ` · ${lastDictate.languageCode}` : ""}
+                </span>
               </Badge>
             )}
-            <Badge variant="outline" className="font-mono">
-              {lastDictate.model}
-            </Badge>
-            {lastDictate.degraded ? (
-              <Badge variant="warning">
-                <AlertTriangle className="h-3 w-3" />
-                Raw fallback
-              </Badge>
-            ) : (
-              <Badge variant="success">Cleaned</Badge>
+            {urlContext && (
+              <button
+                type="button"
+                onClick={() => onJumpToSource("repo")}
+                className="cursor-pointer"
+              >
+                <Badge variant="cobalt" className="hover:brightness-110">
+                  {urlContext.repoBreakdown ? (
+                    <GitBranch className="h-3 w-3" />
+                  ) : (
+                    <Globe className="h-3 w-3" />
+                  )}
+                  <span className="max-w-[180px] truncate">{urlContext.title}</span>
+                </Badge>
+              </button>
+            )}
+            {mediaAttachments.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onJumpToSource("screenshots")}
+                className="cursor-pointer"
+              >
+                <Badge variant="brand" className="hover:brightness-110">
+                  <ImageIcon className="h-3 w-3" />
+                  <span>
+                    {mediaAttachments.length}{" "}
+                    {mediaAttachments.length === 1 ? "screenshot" : "screenshots"}
+                  </span>
+                </Badge>
+              </button>
             )}
           </div>
         )}
 
         {lastDictate?.degraded && (
-          <div className="flex items-start gap-2 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+          <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>
               Post-processing fell back to the raw transcript: {lastDictate.degraded}
@@ -118,18 +166,18 @@ export function TranscriptEditor({
         <Textarea
           value={cleanedIdea}
           onChange={(event) => onChange(event.target.value)}
-          placeholder="Record or upload a voice note on the left, or start typing your rough idea here..."
-          className="min-h-[240px] flex-1 bg-muted/15"
+          placeholder="Record a voice note, analyze a public GitHub repo, or just type your rough idea here..."
+          className="min-h-[250px] flex-1 rounded-xl bg-muted/20 text-[15px] leading-relaxed"
         />
 
         {rawTranscript && (
-          <div className="rounded-lg border border-border bg-muted/20">
+          <div className="rounded-lg border border-border bg-muted/25">
             <button
               type="button"
               onClick={() => setShowRaw((prev) => !prev)}
               className="flex w-full items-center justify-between px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer"
             >
-              <span>Raw transcript</span>
+              <span>Compare raw transcript</span>
               {showRaw ? (
                 <ChevronUp className="h-3.5 w-3.5" />
               ) : (
@@ -144,14 +192,14 @@ export function TranscriptEditor({
           </div>
         )}
 
-        <div className="flex items-center justify-between border-t border-border pt-3 text-[11px] text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-[11px] text-muted-foreground">
           <span className="font-mono tabular-nums">
             {wordCount} {wordCount === 1 ? "word" : "words"} · {charCount} chars
           </span>
-          <span>
-            {savedAt ? "Saved locally" : "Guest mode · no login required"}
-          </span>
+          <span>{savedAt ? "Autosaved in browser" : "Guest mode · no login"}</span>
         </div>
+
+        {footer}
       </CardContent>
     </Card>
   );

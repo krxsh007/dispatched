@@ -1,47 +1,107 @@
-import { AudioLines } from "lucide-react";
-import { ThemeToggle } from "@/components/layout/ThemeToggle";
+"use client";
 
-const NAV_LINKS = [
-  { href: "#capture", label: "01 Capture" },
-  { href: "#studio", label: "02 Promo Studio" },
-  { href: "#cards", label: "03 Cards" },
+import { AudioLines, Image as ImageIcon, Mic, PenLine } from "lucide-react";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { cn } from "@/lib/utils";
+
+export type StudioStage = "capture" | "studio" | "cards";
+
+interface HeaderProps {
+  activeStage: StudioStage;
+  onStageChange: (stage: StudioStage) => void;
+  hasCapture: boolean;
+  hasDrafts: boolean;
+  mediaCount: number;
+}
+
+const STAGES: Array<{
+  key: StudioStage;
+  step: string;
+  label: string;
+  icon: typeof Mic;
+}> = [
+  { key: "capture", step: "1", label: "Capture", icon: Mic },
+  { key: "studio", step: "2", label: "Promo Studio", icon: PenLine },
+  { key: "cards", step: "3", label: "Visual Cards", icon: ImageIcon },
 ];
 
-export function Header() {
+export function Header({
+  activeStage,
+  onStageChange,
+  hasCapture,
+  hasDrafts,
+  mediaCount,
+}: HeaderProps) {
+  const doneMap: Record<StudioStage, boolean> = {
+    capture: hasCapture,
+    studio: hasDrafts,
+    cards: mediaCount > 0 || hasDrafts,
+  };
+
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <a href="#capture" className="flex items-center gap-2.5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-card text-foreground">
-            <AudioLines className="h-3.5 w-3.5" />
+    <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-lg">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+        <button
+          type="button"
+          onClick={() => onStageChange("capture")}
+          className="flex items-center gap-2.5 cursor-pointer"
+        >
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--primary)] text-white shadow-sm shadow-[var(--primary)]/30">
+            <AudioLines className="h-4 w-4" />
           </div>
-          <div className="flex items-baseline gap-2.5">
-            <span className="font-serif text-xl tracking-tight text-foreground leading-none">
+          <div className="flex items-baseline gap-2">
+            <span className="font-serif text-2xl tracking-tight text-foreground leading-none">
               Dispatched
             </span>
-            <span className="hidden text-[11px] font-mono uppercase tracking-wider text-muted-foreground sm:inline">
-              Publishing Desk
-            </span>
           </div>
-        </a>
+        </button>
 
-        <div className="flex items-center gap-3">
-          <nav
-            aria-label="Workspace sections"
-            className="hidden items-center gap-1 rounded-lg border border-border bg-muted/40 p-0.5 md:flex"
-          >
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className="rounded-md px-2.5 py-1 font-mono text-[11px] text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
+        {/* Interactive 3-Stage Stepper */}
+        <nav
+          aria-label="Studio stages"
+          className="flex items-center gap-1 rounded-xl border border-border bg-card/80 p-1 shadow-xs"
+        >
+          {STAGES.map(({ key, step, label, icon: Icon }) => {
+            const active = activeStage === key;
+            const done = doneMap[key];
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => onStageChange(key)}
+                className={cn(
+                  "flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all cursor-pointer sm:px-3.5",
+                  active
+                    ? "bg-[var(--primary)] text-white shadow-xs"
+                    : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+                )}
               >
-                {link.label}
-              </a>
-            ))}
-          </nav>
-          <ThemeToggle />
-        </div>
+                <span
+                  className={cn(
+                    "hidden h-4 w-4 items-center justify-center rounded-full font-mono text-[10px] sm:inline-flex",
+                    active
+                      ? "bg-white/25 text-white"
+                      : done
+                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                        : "bg-muted text-muted-foreground"
+                  )}
+                >
+                  {step}
+                </span>
+                <Icon className="h-3.5 w-3.5 sm:hidden" />
+                <span className="hidden sm:inline">{label}</span>
+                {done && !active && (
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 rounded-full bg-emerald-500"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        <ThemeToggle />
       </div>
     </header>
   );

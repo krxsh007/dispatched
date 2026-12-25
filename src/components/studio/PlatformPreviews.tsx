@@ -235,8 +235,13 @@ export function PlatformPreviews({
       </div>
 
       {slide && (
-        <div className="relative flex aspect-[4/5] flex-col justify-between rounded-lg border border-border bg-[#f7f5f0] p-6 text-[#141413] dark:bg-[#141413] dark:text-[#f4f3ee]">
-          <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider opacity-60">
+        <div
+          className="relative flex aspect-[4/5] flex-col justify-between rounded-xl p-6 text-[#111318] shadow-sm"
+          style={{
+            background: "linear-gradient(135deg, #ff5b36 0%, #ff8a2b 55%, #ffc04d 100%)",
+          }}
+        >
+          <div className="flex items-center justify-between font-mono text-[10px] font-semibold uppercase tracking-wider opacity-70">
             <span>{displayName}</span>
             <span>
               {String(safeIdx + 1).padStart(2, "0")} /{" "}
@@ -245,14 +250,14 @@ export function PlatformPreviews({
           </div>
 
           <div className="space-y-3">
-            <h3 className="font-serif text-2xl leading-[1.1] tracking-tight sm:text-3xl">
+            <h3 className="font-serif text-2xl leading-[1.08] tracking-tight sm:text-3xl">
               {slide.headline}
             </h3>
-            <p className="text-xs leading-relaxed opacity-80 sm:text-sm">{slide.body}</p>
+            <p className="text-xs leading-relaxed opacity-85 sm:text-sm">{slide.body}</p>
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="font-mono text-[10px] opacity-55">
+            <span className="font-mono text-[10px] font-medium opacity-70">
               {slide.footnote || "Swipe →"}
             </span>
             <div className="flex items-center gap-1">
@@ -261,7 +266,7 @@ export function PlatformPreviews({
                 onClick={() => setIgSlideIdx((i) => Math.max(0, i - 1))}
                 disabled={safeIdx === 0}
                 aria-label="Previous slide"
-                className="flex h-6 w-6 items-center justify-center rounded-full border border-current/20 disabled:opacity-30 cursor-pointer"
+                className="flex h-6 w-6 items-center justify-center rounded-full border border-[#111318]/25 bg-white/30 disabled:opacity-30 cursor-pointer"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
               </button>
@@ -270,7 +275,7 @@ export function PlatformPreviews({
                 onClick={() => setIgSlideIdx((i) => Math.min(slides.length - 1, i + 1))}
                 disabled={safeIdx >= slides.length - 1}
                 aria-label="Next slide"
-                className="flex h-6 w-6 items-center justify-center rounded-full border border-current/20 disabled:opacity-30 cursor-pointer"
+                className="flex h-6 w-6 items-center justify-center rounded-full border border-[#111318]/25 bg-white/30 disabled:opacity-30 cursor-pointer"
               >
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
