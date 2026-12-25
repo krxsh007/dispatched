@@ -2,6 +2,8 @@
 
 Dispatched is an audio-only voice-to-distribution workspace that turns rough spoken notes into clean, ready-to-publish writing while preserving your natural phrasing. It runs in guest mode with `localStorage` persistence—no mandatory login required.
 
+**Live App:** https://dispatched-i4qz.netlify.app
+
 ## What's Working
 
 - **Browser Voice Recorder:** Record up to 30 seconds directly with the native `MediaRecorder` API, live audio level bars, playback preview, and automatic stop.
