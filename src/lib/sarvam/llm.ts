@@ -10,12 +10,17 @@ import {
   buildDraftsMessages,
   buildHooksMessages,
   buildRepoBreakdownMessages,
+  buildTightenMessages,
 } from "@/lib/sarvam/prompts";
 import type {
+  InstagramDraft,
+  LinkedInDraft,
   MediaAttachment,
   PlatformDrafts,
   PlatformKey,
+  RedditDraft,
   UrlContext,
+  XDraft,
 } from "@/types/dispatched";
 
 const CHAT_ENDPOINT = `${SARVAM_API_BASE}/v2/chat/completions`;
@@ -284,4 +289,104 @@ export async function generateRepoBreakdown(
   }
 
   return { breakdown: parsed.data.breakdown.trim(), model };
+}
+
+export type SinglePlatformDraft = XDraft | RedditDraft | LinkedInDraft | InstagramDraft;
+
+export async function tightenPlatformDraft(input: {
+  platform: PlatformKey;
+  currentDraft: unknown;
+  flags: string[];
+  flaggedLines?: string[];
+  cleanedIdea?: string;
+  urlContext?: UrlContext | null;
+  styleSample?: string;
+}): Promise<{ platform: PlatformKey; draft: SinglePlatformDraft; model: string }> {
+  const messages = buildTightenMessages(input);
+  const { content, model } = await callSarvam105B(messages, {
+    temperature: 0.4,
+    maxTokens: 1800,
+  });
+
+  const decoded = extractJsonObject(content);
+
+  if (input.platform === "x") {
+    const schema = draftsPayloadSchema.shape.x;
+    const parsed = schema.safeParse(decoded);
+    if (!parsed.success) {
+      throw new SarvamApiError({
+        status: 502,
+        message: "Tightened X draft did not match the expected format.",
+        details: parsed.error.message,
+      });
+    }
+    return {
+      platform: "x",
+      draft: {
+        single: clampTweet(parsed.data.single),
+        thread: parsed.data.thread.slice(0, 5).map(clampTweet),
+      },
+      model,
+    };
+  }
+
+  if (input.platform === "reddit") {
+    const schema = draftsPayloadSchema.shape.reddit;
+    const parsed = schema.safeParse(decoded);
+    if (!parsed.success) {
+      throw new SarvamApiError({
+        status: 502,
+        message: "Tightened Reddit draft did not match the expected format.",
+        details: parsed.error.message,
+      });
+    }
+    return {
+      platform: "reddit",
+      draft: {
+        subreddit: parsed.data.subreddit.replace(/^r\//i, "").trim() || "SideProject",
+        title: parsed.data.title.trim(),
+        body: parsed.data.body.trim(),
+      },
+      model,
+    };
+  }
+
+  if (input.platform === "linkedin") {
+    const schema = draftsPayloadSchema.shape.linkedin;
+    const parsed = schema.safeParse(decoded);
+    if (!parsed.success) {
+      throw new SarvamApiError({
+        status: 502,
+        message: "Tightened LinkedIn draft did not match the expected format.",
+        details: parsed.error.message,
+      });
+    }
+    return {
+      platform: "linkedin",
+      draft: { post: parsed.data.post.trim() },
+      model,
+    };
+  }
+
+  const schema = draftsPayloadSchema.shape.instagram;
+  const parsed = schema.safeParse(decoded);
+  if (!parsed.success) {
+    throw new SarvamApiError({
+      status: 502,
+      message: "Tightened Instagram draft did not match the expected format.",
+      details: parsed.error.message,
+    });
+  }
+  return {
+    platform: "instagram",
+    draft: {
+      slides: parsed.data.slides.slice(0, 5).map((s) => ({
+        headline: s.headline.trim(),
+        body: s.body.trim(),
+        footnote: s.footnote?.trim() || undefined,
+      })),
+      caption: parsed.data.caption.trim(),
+    },
+    model,
+  };
 }

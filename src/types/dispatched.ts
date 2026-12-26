@@ -90,6 +90,39 @@ export interface PlatformDrafts {
   model: string;
 }
 
+export type PrismMetricKey =
+  | "hookStrength"
+  | "genericRisk"
+  | "selfPromoRisk"
+  | "topicAlignment"
+  | "groundedInSource";
+
+export interface PrismLineIssue {
+  index: number;
+  text: string;
+  risk: number;
+}
+
+export interface PrismFlag {
+  id: string;
+  metric: PrismMetricKey;
+  severity: "warn" | "risk";
+  message: string;
+}
+
+export interface PrismGrade {
+  platform: PlatformKey;
+  model: string;
+  hookStrength: number;
+  genericRisk: number;
+  selfPromoRisk: number;
+  topicAlignment: number;
+  groundedInSource: number;
+  flags: PrismFlag[];
+  lineIssues: PrismLineIssue[];
+  gradedAt: string;
+}
+
 export interface DraftSession {
   id: string;
   cleanedIdea: string;
@@ -101,5 +134,6 @@ export interface DraftSession {
   mediaAttachments: MediaAttachment[];
   urlContext: UrlContext | null;
   drafts: PlatformDrafts | null;
+  grades: Partial<Record<PlatformKey, PrismGrade>>;
   updatedAt: string;
 }

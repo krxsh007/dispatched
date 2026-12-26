@@ -5,6 +5,7 @@ import {
   generateAlternateHooks,
   generatePlatformDrafts,
   generateRepoBreakdown,
+  tightenPlatformDraft,
 } from "@/lib/sarvam/llm";
 
 export const runtime = "nodejs";
@@ -63,6 +64,16 @@ const requestSchema = z.discriminatedUnion("action", [
     action: z.literal("breakdown"),
     urlContext: urlContextSchema,
   }),
+  z.object({
+    action: z.literal("tighten"),
+    platform: z.enum(["x", "reddit", "linkedin", "instagram"]),
+    currentDraft: z.unknown(),
+    flags: z.array(z.string().max(320)).max(10).default([]),
+    flaggedLines: z.array(z.string().max(600)).max(8).optional(),
+    cleanedIdea: z.string().optional().default(""),
+    urlContext: urlContextSchema.nullable().optional(),
+    styleSample: z.string().max(2500).optional(),
+  }),
 ]);
 
 export async function POST(request: Request) {
@@ -105,6 +116,19 @@ export async function POST(request: Request) {
       const result = await generateAlternateHooks({
         platform: payload.platform,
         currentOpening: payload.currentOpening,
+        cleanedIdea: payload.cleanedIdea,
+        urlContext: payload.urlContext,
+        styleSample: payload.styleSample,
+      });
+      return NextResponse.json(result, { status: 200 });
+    }
+
+    if (payload.action === "tighten") {
+      const result = await tightenPlatformDraft({
+        platform: payload.platform,
+        currentDraft: payload.currentDraft,
+        flags: payload.flags,
+        flaggedLines: payload.flaggedLines,
         cleanedIdea: payload.cleanedIdea,
         urlContext: payload.urlContext,
         styleSample: payload.styleSample,

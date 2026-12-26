@@ -212,3 +212,59 @@ Respond with ONLY this exact JSON shape:
     },
   ];
 }
+
+export function buildTightenMessages(input: {
+  platform: PlatformKey;
+  currentDraft: unknown;
+  flags: string[];
+  flaggedLines?: string[];
+  cleanedIdea?: string;
+  urlContext?: UrlContext | null;
+  styleSample?: string;
+}): ChatMessage[] {
+  const sourceBlock = formatSourceContext({
+    cleanedIdea: input.cleanedIdea,
+    urlContext: input.urlContext,
+    styleSample: input.styleSample,
+  });
+
+  const shapeByPlatform: Record<PlatformKey, string> = {
+    x: `{ "single": "string (<=265 chars, zero hashtags)", "thread": ["string", "..."] }`,
+    reddit: `{ "subreddit": "string (no r/ prefix)", "title": "string (<=110 chars)", "body": "string" }`,
+    linkedin: `{ "post": "string (hook lands in first 190 chars)" }`,
+    instagram: `{ "slides": [{ "headline": "string (<=55 chars)", "body": "string (<=145 chars)", "footnote": "string" }], "caption": "string (<=260 chars)" }`,
+  };
+
+  const issuesBlock =
+    input.flags.length > 0
+      ? input.flags.map((f) => `- ${f}`).join("\n")
+      : "- Tighten phrasing, cut generic buzzwords, and remove any ungrounded claims.";
+
+  const linesBlock =
+    input.flaggedLines && input.flaggedLines.length > 0
+      ? `\n\n## Specific Flagged Lines to Rewrite or Remove\n${input.flaggedLines.map((l) => `- "${l}"`).join("\n")}`
+      : "";
+
+  return [
+    { role: "system", content: EDITORIAL_RULES },
+    {
+      role: "user",
+      content: `${sourceBlock}
+
+## Current ${input.platform.toUpperCase()} Draft (JSON)
+${JSON.stringify(input.currentDraft, null, 2)}
+
+## Issues Flagged by Pre-Post Check
+${issuesBlock}${linesBlock}
+
+Revise ONLY this ${input.platform.toUpperCase()} draft so every flagged issue is completely resolved:
+- Strip any buzzwords, hype, promotional fluff, or salesy tone.
+- Remove every claim, number, user count, or feature that is NOT explicitly present in the source above.
+- Sharpen the opening line so it leads with a concrete detail.
+- Preserve the writer's natural voice and keep the same structure/slide count.
+
+Respond with ONLY this exact JSON shape:
+${shapeByPlatform[input.platform]}`,
+    },
+  ];
+}
