@@ -123,6 +123,54 @@ export interface PrismGrade {
   gradedAt: string;
 }
 
+export type AnalyticsSource = "sample" | "reddit" | "csv" | "document-ai";
+
+export interface AnalyticsPost {
+  id: string;
+  platform: PlatformKey;
+  source: AnalyticsSource;
+  title: string;
+  postedAt: string;
+  dayOfWeek: number; // 0 = Sun .. 6 = Sat
+  hour: number; // 0..23 local hour
+  likes: number;
+  comments: number;
+  shares: number;
+  impressions: number;
+  engagementScore: number;
+  subreddit?: string;
+}
+
+export interface HeatmapCell {
+  day: number; // 0 = Sun .. 6 = Sat
+  bucketIndex: number; // 0..11 (2-hour buckets)
+  hourStart: number;
+  hourEnd: number;
+  avgScore: number;
+  postCount: number;
+  intensity: 0 | 1 | 2 | 3 | 4;
+  isColdStart: boolean;
+}
+
+export interface PeakSlot {
+  day: number;
+  dayLabel: string;
+  hourStart: number;
+  hourEnd: number;
+  score: number;
+  nextDateIso: string;
+  label: string;
+  isColdStart: boolean;
+}
+
+export interface TranslationResult {
+  translatedText: string;
+  sourceLanguageCode: string;
+  targetLanguageCode: string;
+  model: string;
+  requestId: string;
+}
+
 export interface DraftSession {
   id: string;
   cleanedIdea: string;

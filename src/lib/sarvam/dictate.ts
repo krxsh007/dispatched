@@ -5,6 +5,7 @@ import {
   getSarvamAuthHeaders,
   parseSarvamErrorResponse,
 } from "@/lib/sarvam/client";
+import { toDictateLanguageCode } from "@/lib/sarvam/languages";
 import type { DictateMode, DictateResult } from "@/types/dispatched";
 
 const DICTATE_ENDPOINT = `${SARVAM_API_BASE}/v2/dictate`;
@@ -28,22 +29,54 @@ export interface TranscribeWithDictateInput {
   vocabulary?: string[];
 }
 
-function sanitizeVocabulary(terms?: string[]): Array<{ word: string }> {
+export interface VocabularyEntry {
+  word: string;
+  sounds_like?: string[];
+}
+
+/**
+ * Parses both plain terms ("Sarvam") and phonetic hint syntax ("Dispatched = Dispatch, Despatch").
+ */
+export function sanitizeVocabulary(terms?: string[]): VocabularyEntry[] {
   if (!terms || terms.length === 0) return [];
-  const seen = new Set<string>();
-  const result: Array<{ word: string }> = [];
+  const seen = new Map<string, VocabularyEntry>();
 
   for (const raw of terms) {
-    const word = raw.trim().slice(0, 80);
+    const cleaned = raw.trim();
+    if (!cleaned) continue;
+
+    const eqIndex = cleaned.indexOf("=");
+    const word = (eqIndex === -1 ? cleaned : cleaned.slice(0, eqIndex)).trim().slice(0, 80);
     if (!word) continue;
+
+    const hints =
+      eqIndex === -1
+        ? []
+        : cleaned
+            .slice(eqIndex + 1)
+            .split(/[;|]/)
+            .map((h) => h.trim().slice(0, 80))
+            .filter((h) => h.length > 0 && h.toLowerCase() !== word.toLowerCase());
+
     const key = word.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    result.push({ word });
-    if (result.length >= 50) break;
+    const existing = seen.get(key);
+    if (existing) {
+      if (hints.length > 0) {
+        const merged = new Set([...(existing.sounds_like ?? []), ...hints]);
+        existing.sounds_like = Array.from(merged).slice(0, 8);
+      }
+      continue;
+    }
+
+    const entry: VocabularyEntry = { word };
+    if (hints.length > 0) {
+      entry.sounds_like = Array.from(new Set(hints)).slice(0, 8);
+    }
+    seen.set(key, entry);
+    if (seen.size >= 50) break;
   }
 
-  return result;
+  return Array.from(seen.values());
 }
 
 export async function transcribeWithDictate(
@@ -55,7 +88,7 @@ export async function transcribeWithDictate(
   });
 
   formData.append("file", normalizedBlob, input.filename || "voice-note.webm");
-  formData.append("language_code", input.languageCode || "auto");
+  formData.append("language_code", toDictateLanguageCode(input.languageCode || "auto"));
   formData.append("mode", input.mode || "transcribe");
 
   const vocabItems = sanitizeVocabulary(input.vocabulary);

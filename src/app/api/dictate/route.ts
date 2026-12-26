@@ -28,7 +28,7 @@ const languageSchema = z
   .trim()
   .regex(/^(auto|[a-z]{2,3}-IN)$/, "Invalid language_code format.")
   .default("auto");
-const vocabularySchema = z.array(z.string().trim().min(1).max(80)).max(50);
+const vocabularySchema = z.array(z.string().trim().min(1).max(160)).max(50);
 
 function getFileExtension(filename: string): string {
   const parts = filename.toLowerCase().split(".");
