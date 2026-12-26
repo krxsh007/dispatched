@@ -14,16 +14,16 @@ export type BadgeVariant =
   | "outline";
 
 const badgeVariants: Record<BadgeVariant, string> = {
-  default: "bg-muted text-foreground border-[var(--border-soft)]",
-  marigold: "bg-[#ffc83d] text-[#2b140b] border-[#2b140b]",
-  lime: "bg-[#c8f135] text-[#2b140b] border-[#2b140b]",
-  emerald: "bg-[#0b6b3a] text-[#fff7e8] border-[#2b140b]",
-  berry: "bg-[#ff3b7f] text-white border-[#2b140b]",
-  brand: "bg-[#ff4d2e] text-white border-[#2b140b]",
-  cobalt: "bg-[#2748ff] text-white border-[#2b140b]",
-  success: "bg-[#c8f135] text-[#2b140b] border-[#2b140b]",
-  warning: "bg-[#ffc83d] text-[#2b140b] border-[#2b140b]",
-  outline: "bg-card text-foreground border-[var(--border-soft)]",
+  default: "bg-muted text-muted-foreground border-transparent",
+  marigold: "bg-warning-soft text-warning border-transparent",
+  lime: "bg-success-soft text-success border-transparent",
+  emerald: "bg-success-soft text-success border-transparent",
+  berry: "bg-primary-soft text-primary-soft-foreground border-transparent",
+  brand: "bg-primary-soft text-primary-soft-foreground border-transparent",
+  cobalt: "bg-info-soft text-info border-transparent",
+  success: "bg-success-soft text-success border-transparent",
+  warning: "bg-warning-soft text-warning border-transparent",
+  outline: "bg-transparent text-muted-foreground border-border",
 };
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
@@ -34,7 +34,7 @@ export function Badge({ className, variant = "default", ...props }: BadgeProps) 
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border-2 px-2.5 py-0.5 text-[11px] font-bold leading-tight whitespace-nowrap",
+        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium leading-tight whitespace-nowrap",
         badgeVariants[variant],
         className
       )}

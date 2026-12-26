@@ -75,9 +75,9 @@ function CharRing({ count }: { count: number }) {
           strokeLinecap="round"
           className={cn(
             over
-              ? "text-[var(--accent-red)]"
+              ? "text-danger"
               : near
-                ? "text-amber-500"
+                ? "text-warning"
                 : "text-foreground"
           )}
         />
@@ -86,9 +86,9 @@ function CharRing({ count }: { count: number }) {
         className={cn(
           "font-mono text-[11px] tabular-nums",
           over
-            ? "font-medium text-[var(--accent-red)]"
+            ? "font-medium text-danger"
             : near
-              ? "text-amber-600 dark:text-amber-400"
+              ? "text-warning"
               : "text-muted-foreground"
         )}
       >
@@ -143,7 +143,7 @@ export function TweetThreadEditor({
           onChange={(e) => onSingleChange(e.target.value)}
           className={cn(
             "min-h-[96px] bg-card text-sm",
-            single.length > X_LIMIT && "border-[var(--accent-red)]"
+            single.length > X_LIMIT && "border-danger"
           )}
         />
       </div>
@@ -180,7 +180,7 @@ export function TweetThreadEditor({
                     onChange={(e) => handleTweetChange(idx, e.target.value)}
                     className={cn(
                       "min-h-[82px] bg-card text-sm",
-                      over && "border-[var(--accent-red)]"
+                      over && "border-danger"
                     )}
                   />
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -191,7 +191,7 @@ export function TweetThreadEditor({
                           size="sm"
                           variant="outline"
                           onClick={() => handleSplitTweet(idx)}
-                          className="h-7 border-[var(--accent-red)]/50 text-[11px] text-[var(--accent-red)]"
+                          className="h-7 border-danger/40 text-[11px] text-danger"
                         >
                           <Scissors className="h-3 w-3" />
                           <span>Split tweet</span>

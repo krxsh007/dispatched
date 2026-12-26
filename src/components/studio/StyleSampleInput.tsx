@@ -39,7 +39,7 @@ export function StyleSampleInput({
   };
 
   return (
-    <div className="rounded-lg border border-border bg-muted/20">
+    <div className="rounded-xl border border-border bg-muted/40">
       <button
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
@@ -72,7 +72,7 @@ export function StyleSampleInput({
               className={cn(
                 "rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
                 !activeProfileId && !styleSample.trim()
-                  ? "border-foreground/40 bg-foreground text-background"
+                  ? "border-primary/25 bg-primary-soft text-primary-soft-foreground"
                   : "border-border bg-card text-muted-foreground hover:text-foreground"
               )}
             >
@@ -86,7 +86,7 @@ export function StyleSampleInput({
                   className={cn(
                     "inline-flex items-center rounded-full border transition-colors",
                     active
-                      ? "border-foreground/40 bg-foreground text-background"
+                      ? "border-primary/25 bg-primary-soft text-primary-soft-foreground"
                       : "border-border bg-card text-muted-foreground hover:text-foreground"
                   )}
                 >

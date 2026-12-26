@@ -11,19 +11,19 @@ import {
 import { cn } from "@/lib/utils";
 import type { HeatmapCell, PlatformKey } from "@/types/dispatched";
 
-const PLATFORMS: Array<{ key: PlatformKey; label: string; color: string }> = [
-  { key: "x", label: "X", color: "#2748ff" },
-  { key: "reddit", label: "Reddit", color: "#ff4d2e" },
-  { key: "linkedin", label: "LinkedIn", color: "#0a66c2" },
-  { key: "instagram", label: "Instagram", color: "#ff3b7f" },
+const PLATFORMS: Array<{ key: PlatformKey; label: string }> = [
+  { key: "x", label: "X" },
+  { key: "reddit", label: "Reddit" },
+  { key: "linkedin", label: "LinkedIn" },
+  { key: "instagram", label: "Instagram" },
 ];
 
 const INTENSITY_BG: Record<0 | 1 | 2 | 3 | 4, string> = {
-  0: "bg-[#fcefd2]/65 dark:bg-[#23110b]",
-  1: "bg-[#ffe28a]",
-  2: "bg-[#ffc83d]",
-  3: "bg-[#c8f135]",
-  4: "bg-[#0b6b3a]",
+  0: "bg-muted",
+  1: "bg-primary/15",
+  2: "bg-primary/35",
+  3: "bg-primary/60",
+  4: "bg-primary",
 };
 
 interface EngagementHeatmapProps {
@@ -52,7 +52,7 @@ export function EngagementHeatmap({
     <Card>
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
         <div className="flex items-center gap-2">
-          <CardTitle className="text-base">Engagement Heatmap</CardTitle>
+          <CardTitle>Engagement Heatmap</CardTitle>
           {isColdStart ? (
             <Badge variant="marigold" className="text-[10px]">
               Default windows
@@ -64,7 +64,7 @@ export function EngagementHeatmap({
           )}
         </div>
 
-        <div className="flex flex-wrap gap-1 rounded-full border-2 border-[#2b140b] bg-[#fcefd2] p-0.5 dark:border-[#ffc83d] dark:bg-[#23110b]">
+        <div className="flex flex-wrap gap-1 rounded-xl border border-border bg-muted p-1">
           {PLATFORMS.map((p) => {
             const active = activePlatform === p.key;
             return (
@@ -75,12 +75,11 @@ export function EngagementHeatmap({
                   onPlatformChange(p.key);
                   setSelected(null);
                 }}
-                style={active ? { backgroundColor: p.color } : undefined}
                 className={cn(
-                  "rounded-full px-3 py-1 text-[11px] font-extrabold uppercase transition-colors cursor-pointer",
+                  "rounded-lg px-3 py-1 text-xs font-medium transition-colors cursor-pointer",
                   active
-                    ? "text-white"
-                    : "text-[#5b2414] dark:text-[#e2bfa6] hover:text-foreground"
+                    ? "bg-primary-soft text-primary-soft-foreground"
+                    : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 {p.label}
@@ -94,7 +93,7 @@ export function EngagementHeatmap({
         <div className="overflow-x-auto pb-1">
           <div className="min-w-[520px] space-y-1.5">
             {/* Hour header */}
-            <div className="grid grid-cols-[44px_repeat(12,1fr)] gap-1 font-mono text-[10px] font-bold text-muted-foreground">
+            <div className="grid grid-cols-[44px_repeat(12,1fr)] gap-1 font-mono text-[10px] font-medium text-muted-foreground">
               <span />
               {Array.from({ length: BUCKET_COUNT }, (_, b) => (
                 <span key={b} className="text-center">
@@ -108,7 +107,7 @@ export function EngagementHeatmap({
                 key={dayName}
                 className="grid grid-cols-[44px_repeat(12,1fr)] items-center gap-1"
               >
-                <span className="font-mono text-[11px] font-bold text-foreground">
+                <span className="font-mono text-[11px] font-medium text-foreground">
                   {dayName}
                 </span>
                 {Array.from({ length: BUCKET_COUNT }, (_, b) => {
@@ -124,9 +123,12 @@ export function EngagementHeatmap({
                       onMouseEnter={() => cell && setSelected(cell)}
                       aria-label={`${dayName} ${formatHourRange(b * 2, b * 2 + 2)}`}
                       className={cn(
-                        "h-7 rounded-md border border-[#2b140b]/25 transition-transform hover:scale-105 cursor-pointer",
+                        "h-7 rounded-md border transition-transform hover:scale-105 cursor-pointer",
+                        (cell?.isColdStart ?? isColdStart)
+                          ? "border-dashed border-border-strong"
+                          : "border-transparent",
                         INTENSITY_BG[intensity],
-                        isActive && "ring-2 ring-[#2b140b] dark:ring-[#ffc83d]"
+                        isActive && "ring-2 ring-foreground/60 ring-offset-1 ring-offset-card"
                       )}
                     />
                   );
@@ -136,7 +138,7 @@ export function EngagementHeatmap({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[var(--border-soft)] pt-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-soft pt-3 text-xs">
           <div className="font-medium text-foreground">
             {selected ? (
               <span>
@@ -158,13 +160,16 @@ export function EngagementHeatmap({
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold text-muted-foreground">
+          <div className="flex items-center gap-1.5 font-mono text-[10px] font-medium text-muted-foreground">
             <span>Low</span>
             {([0, 1, 2, 3, 4] as const).map((lvl) => (
               <span
                 key={lvl}
                 className={cn(
-                  "h-3.5 w-3.5 rounded-sm border border-[#2b140b]/30",
+                  "h-3.5 w-3.5 rounded-sm border",
+                  isColdStart
+                    ? "border-dashed border-border-strong"
+                    : "border-border",
                   INTENSITY_BG[lvl]
                 )}
               />

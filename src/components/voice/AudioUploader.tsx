@@ -121,10 +121,10 @@ export function AudioUploader({
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
         className={cn(
-          "flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-8 text-center transition-colors cursor-pointer",
+          "flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-8 text-center transition-colors cursor-pointer",
           isDragging
-            ? "border-foreground bg-muted/60"
-            : "border-border bg-muted/20 hover:bg-muted/40"
+            ? "border-primary bg-primary-soft/50"
+            : "border-border bg-muted/30 hover:border-border-strong hover:bg-muted/50"
         )}
       >
         <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground">
@@ -141,7 +141,7 @@ export function AudioUploader({
       </div>
 
       {selectedFile && previewUrl && (
-        <div className="rounded-lg border border-border bg-muted/20 p-3">
+        <div className="rounded-xl border border-border bg-muted/40 p-3">
           <div className="mb-2 flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
               <FileAudio className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />

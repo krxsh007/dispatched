@@ -19,28 +19,28 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    "pop-btn bg-[#ffc83d] text-[#2b140b] font-bold hover:brightness-105",
+    "bg-primary text-primary-foreground shadow-[var(--shadow-sm)] hover:bg-primary/90 font-semibold",
   coral:
-    "pop-btn bg-[#ff4d2e] text-white font-bold hover:brightness-105",
+    "bg-primary text-primary-foreground shadow-[var(--shadow-sm)] hover:bg-primary/90 font-semibold",
   emerald:
-    "pop-btn bg-[#0b6b3a] text-[#fff7e8] font-bold hover:brightness-110",
+    "bg-success text-white shadow-[var(--shadow-sm)] hover:bg-success/90 font-semibold",
   ink:
-    "pop-btn bg-[#2b140b] text-[#fff7e8] dark:bg-[#fff7e8] dark:text-[#2b140b] font-bold",
+    "bg-foreground text-background shadow-[var(--shadow-sm)] hover:bg-foreground/90 font-semibold",
   secondary:
-    "border-2 border-[var(--border-soft)] bg-muted text-foreground font-semibold hover:border-[var(--border)]",
+    "bg-muted text-foreground font-semibold hover:bg-muted/70",
   outline:
-    "pop-btn bg-card text-foreground font-bold hover:bg-muted",
+    "border border-border bg-card text-foreground font-semibold shadow-[var(--shadow-sm)] hover:bg-muted hover:border-border-strong",
   ghost:
-    "bg-transparent text-muted-foreground hover:text-foreground hover:bg-muted/70 font-semibold border-2 border-transparent",
+    "bg-transparent text-muted-foreground hover:text-foreground hover:bg-muted font-medium",
   danger:
-    "pop-btn bg-[#ff3b7f] text-white font-bold hover:brightness-105",
+    "bg-danger text-white shadow-[var(--shadow-sm)] hover:bg-danger/90 font-semibold",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: "h-8 px-3.5 text-xs rounded-full gap-1.5",
-  md: "h-10 px-4 text-xs sm:text-sm rounded-full gap-2",
-  lg: "h-12 px-6 text-sm rounded-full gap-2 font-extrabold tracking-wide uppercase",
-  icon: "h-9 w-9 rounded-full p-0",
+  sm: "h-8 px-3 text-xs rounded-lg gap-1.5",
+  md: "h-9 px-3.5 text-sm rounded-lg gap-2",
+  lg: "h-11 px-5 text-sm rounded-xl gap-2",
+  icon: "h-9 w-9 rounded-lg p-0",
 };
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -50,7 +50,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         type={type}
         className={cn(
-          "inline-flex shrink-0 items-center justify-center cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45",
+          "inline-flex shrink-0 items-center justify-center cursor-pointer select-none transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45",
           variantClasses[variant],
           sizeClasses[size],
           className

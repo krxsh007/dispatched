@@ -52,25 +52,25 @@ const PLATFORM_TABS: Array<{
   {
     key: "x",
     label: "X",
-    activeClass: "border-2 border-[#2b140b] bg-[#2748ff] text-white shadow-[2px_2px_0_#2b140b]",
+    activeClass: "bg-card text-foreground shadow-[var(--shadow-sm)]",
     dotColor: "#2748ff",
   },
   {
     key: "reddit",
     label: "Reddit",
-    activeClass: "border-2 border-[#2b140b] bg-[#ff4d2e] text-white shadow-[2px_2px_0_#2b140b]",
+    activeClass: "bg-card text-foreground shadow-[var(--shadow-sm)]",
     dotColor: "#ff4d2e",
   },
   {
     key: "linkedin",
     label: "LinkedIn",
-    activeClass: "border-2 border-[#2b140b] bg-[#0a66c2] text-white shadow-[2px_2px_0_#2b140b]",
+    activeClass: "bg-card text-foreground shadow-[var(--shadow-sm)]",
     dotColor: "#0a66c2",
   },
   {
     key: "instagram",
     label: "Instagram",
-    activeClass: "border-2 border-[#2b140b] bg-[#ff3b7f] text-white shadow-[2px_2px_0_#2b140b]",
+    activeClass: "bg-card text-foreground shadow-[var(--shadow-sm)]",
     dotColor: "#ff3b7f",
   },
 ];
@@ -500,7 +500,7 @@ export function PromoStudio({
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-700 dark:text-red-300"
+          className="flex items-start gap-2.5 rounded-xl border border-danger/25 bg-danger-soft px-4 py-3 text-xs text-danger"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
@@ -510,7 +510,7 @@ export function PromoStudio({
       {!drafts && !isGenerating && (
         <Card className="border-dashed bg-card/60">
           <CardContent className="flex flex-col items-center gap-3 py-14 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--primary)]/12 text-[var(--primary)]">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-soft text-primary">
               <Sparkles className="h-6 w-6" />
             </div>
             <h2 className="font-serif text-2xl text-foreground">
@@ -543,9 +543,9 @@ export function PromoStudio({
 
       {drafts && (
         <div className="flex flex-col gap-5">
-          {/* Colorful Platform Tabs + Action Bar */}
+          {/* Platform Tabs + Action Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1.5 rounded-full border-2 border-[#2b140b] bg-[#fcefd2] p-1 shadow-[3px_3px_0_#2b140b] dark:bg-[#23110b] dark:border-[#ffc83d]">
+            <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-muted/60 p-1">
               {PLATFORM_TABS.map(({ key, label, activeClass, dotColor }) => {
                 const active = activeTab === key;
                 return (
@@ -554,18 +554,16 @@ export function PromoStudio({
                     type="button"
                     onClick={() => setActiveTab(key)}
                     className={cn(
-                      "flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-extrabold uppercase tracking-wide transition-all cursor-pointer",
+                      "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
                       active
                         ? activeClass
-                        : "border-2 border-transparent text-[#5b2414] dark:text-[#e2bfa6] hover:bg-card"
+                        : "text-muted-foreground hover:text-foreground"
                     )}
                   >
-                    {!active && (
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: dotColor }}
-                      />
-                    )}
+                    <span
+                      className="h-1.5 w-1.5 rounded-full"
+                      style={{ backgroundColor: dotColor }}
+                    />
                     <span>{label}</span>
                   </button>
                 );
@@ -582,7 +580,7 @@ export function PromoStudio({
                 {isGeneratingHooks ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <Wand2 className="h-3.5 w-3.5 text-[var(--secondary-accent)]" />
+                  <Wand2 className="h-3.5 w-3.5 text-info" />
                 )}
                 <span>3 alternate hooks</span>
               </Button>
@@ -596,18 +594,18 @@ export function PromoStudio({
                 {isSynthesizing ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <Volume2 className="h-3.5 w-3.5 text-[#0b6b3a]" />
+                  <Volume2 className="h-3.5 w-3.5 text-success" />
                 )}
                 <span>Listen</span>
               </Button>
 
-              <div className="inline-flex items-center gap-1 rounded-full border-2 border-[var(--border)] bg-card px-2 py-0.5 shadow-[2px_2px_0_var(--shadow-ink)]">
-                <Languages className="h-3.5 w-3.5 text-[#2748ff]" />
+              <div className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2 py-1 shadow-[var(--shadow-sm)]">
+                <Languages className="h-3.5 w-3.5 text-info" />
                 <select
                   aria-label="Translate draft to Indian language"
                   value={targetLang}
                   onChange={(e) => setTargetLang(e.target.value)}
-                  className="bg-transparent text-[11px] font-bold text-foreground focus:outline-none cursor-pointer"
+                  className="bg-transparent text-xs font-medium text-foreground focus:outline-none cursor-pointer"
                 >
                   {INDIAN_LANGUAGES.map((lang) => (
                     <option key={lang.code} value={lang.code} className="bg-card text-foreground">
@@ -619,7 +617,7 @@ export function PromoStudio({
                   type="button"
                   onClick={() => void handleTranslate(targetLang)}
                   disabled={isTranslating}
-                  className="rounded-full bg-[#2748ff] px-2.5 py-1 text-[10px] font-extrabold uppercase text-white cursor-pointer disabled:opacity-50"
+                  className="rounded-md bg-primary px-2.5 py-0.5 text-[11px] font-medium text-primary-foreground transition-colors hover:bg-primary/90 cursor-pointer disabled:opacity-50"
                 >
                   {isTranslating ? "..." : "Go"}
                 </button>
@@ -631,7 +629,7 @@ export function PromoStudio({
                 onClick={() => void copyText("active", getActiveCopyText())}
               >
                 {copiedKey === "active" ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-500" />
+                  <Check className="h-3.5 w-3.5 text-success" />
                 ) : (
                   <Copy className="h-3.5 w-3.5" />
                 )}
@@ -656,7 +654,7 @@ export function PromoStudio({
 
           {/* Bulbul v3 Audio Ear-Test Player */}
           {audioDataUrl && (
-            <div className="pop-card flex flex-wrap items-center gap-3 rounded-2xl bg-[#fcefd2] px-4 py-3 dark:bg-[#23110b]">
+            <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-muted px-4 py-3 shadow-[var(--shadow-sm)]">
               <Badge variant="emerald" className="font-mono text-[10px]">
                 Bulbul v3 · {audioMeta?.lang}
               </Badge>
@@ -664,7 +662,7 @@ export function PromoStudio({
               <a
                 href={audioDataUrl}
                 download={`dispatched-${activeTab}.wav`}
-                className="inline-flex h-8 items-center gap-1 rounded-full border-2 border-[#2b140b] bg-card px-3 text-[11px] font-bold text-foreground"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
               >
                 <Download className="h-3 w-3" />
                 <span>.wav</span>
@@ -673,7 +671,7 @@ export function PromoStudio({
                 type="button"
                 onClick={() => setAudioDataUrl(null)}
                 aria-label="Close audio player"
-                className="rounded-full p-1 hover:bg-muted cursor-pointer"
+                className="rounded-full p-1 text-muted-foreground hover:bg-card hover:text-foreground cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -682,13 +680,13 @@ export function PromoStudio({
 
           {/* Mayura / Sarvam Translate Output Card */}
           {translation && (
-            <div className="pop-card space-y-2.5 rounded-2xl bg-card p-4">
+            <div className="space-y-2.5 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-sm)]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Badge variant="cobalt" className="font-mono text-[10px]">
                     {translation.model}
                   </Badge>
-                  <span className="text-xs font-bold text-foreground">
+                  <span className="text-xs font-semibold text-foreground">
                     {getLanguageLabel(translation.targetLanguageCode)} translation
                   </span>
                 </div>
@@ -713,7 +711,7 @@ export function PromoStudio({
                     onClick={() => void copyText("translated", translation.translatedText)}
                   >
                     {copiedKey === "translated" ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-500" />
+                      <Check className="h-3.5 w-3.5 text-success" />
                     ) : (
                       <Copy className="h-3.5 w-3.5" />
                     )}
@@ -723,7 +721,7 @@ export function PromoStudio({
                     type="button"
                     onClick={() => setTranslation(null)}
                     aria-label="Dismiss translation"
-                    className="rounded-full p-1 hover:bg-muted cursor-pointer"
+                    className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -737,15 +735,15 @@ export function PromoStudio({
 
           {/* Alternate Hooks Strip */}
           {activeHooks.length > 0 && (
-            <div className="pop-card grid grid-cols-1 gap-3 rounded-3xl bg-[#0b6b3a] p-4 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 rounded-2xl border border-border bg-muted/60 p-4 shadow-[var(--shadow-sm)] md:grid-cols-3">
               {activeHooks.map((hook, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => handleApplyHook(hook)}
-                  className="pop-btn rounded-2xl bg-[#fff7e8] p-3.5 text-left text-xs font-semibold leading-relaxed text-[#2b140b] cursor-pointer"
+                  className="rounded-xl border border-border bg-card p-3.5 text-left text-xs font-medium leading-relaxed text-foreground shadow-[var(--shadow-sm)] transition-colors hover:border-border-strong cursor-pointer"
                 >
-                  <span className="mb-1.5 inline-block rounded-full border border-[#2b140b] bg-[#c8f135] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#2b140b]">
+                  <span className="mb-1.5 inline-block rounded-full bg-primary-soft px-2 py-0.5 font-mono text-[10px] font-medium text-primary-soft-foreground">
                     Hook 0{idx + 1} · Swap
                   </span>
                   <p>{hook}</p>
@@ -861,7 +859,7 @@ export function PromoStudio({
                           key={idx}
                           className="space-y-2 rounded-xl border border-border bg-muted/20 p-3"
                         >
-                          <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                          <div className="flex items-center justify-between font-mono text-[11px] text-muted-foreground">
                             <span>Slide 0{idx + 1}</span>
                             <span>1080×1350</span>
                           </div>

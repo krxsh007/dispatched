@@ -17,13 +17,6 @@ interface HeaderProps {
   onOpenHistory: () => void;
 }
 
-const STAGE_BG: Record<StudioStage, string> = {
-  capture: "#5b2414",
-  studio: "#0b6b3a",
-  cards: "#ffc83d",
-  timing: "#2748ff",
-};
-
 const STAGES: Array<{
   key: StudioStage;
   step: string;
@@ -46,7 +39,6 @@ export function Header({
   historyCount,
   onOpenHistory,
 }: HeaderProps) {
-  const isLightHeader = activeStage === "cards";
   const doneMap: Record<StudioStage, boolean> = {
     capture: hasCapture,
     studio: hasDrafts,
@@ -55,33 +47,25 @@ export function Header({
   };
 
   return (
-    <header
-      className="sticky top-0 z-30 transition-colors duration-200"
-      style={{ backgroundColor: STAGE_BG[activeStage] }}
-    >
+    <header className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
         <button
           type="button"
           onClick={() => onStageChange("capture")}
-          className="flex items-center gap-2 cursor-pointer"
+          className="flex items-center gap-2.5 cursor-pointer"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#2b140b] bg-[#c8f135] text-[#2b140b] shadow-[2px_2px_0_#2b140b]">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-foreground text-background">
             <AudioLines className="h-4 w-4" />
           </div>
-          <span
-            className={cn(
-              "hidden font-display text-2xl uppercase tracking-wide leading-none md:inline",
-              isLightHeader ? "text-[#2b140b]" : "text-[#ffc83d]"
-            )}
-          >
+          <span className="hidden font-serif text-xl tracking-tight text-foreground sm:inline">
             Dispatched
           </span>
         </button>
 
-        {/* 4-Stage Chunky Poster Pill Stepper */}
+        {/* 4-Stage Segmented Stepper */}
         <nav
           aria-label="Studio stages"
-          className="flex items-center gap-1 rounded-full border-2 border-[#2b140b] bg-[#fff7e8] p-1 shadow-[3px_3px_0_#2b140b]"
+          className="flex items-center gap-0.5 rounded-full border border-border bg-muted/60 p-1"
         >
           {STAGES.map(({ key, step, label, icon: Icon }) => {
             const active = activeStage === key;
@@ -92,19 +76,18 @@ export function Header({
                 type="button"
                 onClick={() => onStageChange(key)}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11px] font-extrabold uppercase tracking-wide transition-all cursor-pointer sm:px-3.5",
+                  "flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium transition-all cursor-pointer sm:px-3.5",
                   active
-                    ? key === "capture"
-                      ? "bg-[#ffc83d] text-[#2b140b]"
-                      : key === "studio"
-                        ? "bg-[#0b6b3a] text-[#fff7e8]"
-                        : key === "cards"
-                          ? "bg-[#ff3b7f] text-white"
-                          : "bg-[#2748ff] text-white"
-                    : "text-[#5b2414] hover:bg-[#fcefd2]"
+                    ? "bg-card text-foreground shadow-[var(--shadow-sm)]"
+                    : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <span className="hidden font-mono text-[10px] opacity-80 lg:inline">
+                <span
+                  className={cn(
+                    "hidden font-mono text-[10px] lg:inline",
+                    active ? "text-primary font-medium" : "text-muted-foreground/70"
+                  )}
+                >
                   0{step}
                 </span>
                 <Icon className="h-3.5 w-3.5 sm:hidden" />
@@ -112,7 +95,7 @@ export function Header({
                 {done && !active && (
                   <span
                     aria-hidden="true"
-                    className="h-2 w-2 rounded-full bg-[#0b6b3a]"
+                    className="h-1.5 w-1.5 rounded-full bg-success"
                   />
                 )}
               </button>
@@ -125,12 +108,12 @@ export function Header({
             type="button"
             onClick={onOpenHistory}
             aria-label="Open recent drafts"
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border-2 border-[#2b140b] bg-[#fff7e8] px-3 text-xs font-bold text-[#2b140b] shadow-[2px_2px_0_#2b140b] transition-transform hover:-translate-y-0.5 cursor-pointer"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground shadow-[var(--shadow-sm)] transition-colors hover:bg-muted hover:border-border-strong cursor-pointer"
           >
-            <FolderClock className="h-3.5 w-3.5" />
+            <FolderClock className="h-3.5 w-3.5 text-muted-foreground" />
             <span className="hidden sm:inline">Drafts</span>
             {historyCount > 0 && (
-              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#ffc83d] px-1 font-mono text-[10px] font-bold text-[#2b140b]">
+              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-muted px-1 font-mono text-[10px] font-medium text-muted-foreground">
                 {historyCount}
               </span>
             )}

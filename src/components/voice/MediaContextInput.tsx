@@ -257,7 +257,7 @@ export function RepoUrlPanel({
       </form>
 
       {urlError && (
-        <div className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-[11px] text-red-700 dark:text-red-300">
+        <div className="flex items-start gap-2 rounded-lg border border-danger/25 bg-danger-soft px-3 py-2 text-[11px] text-danger">
           <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>{urlError}</span>
         </div>
@@ -315,13 +315,13 @@ export function RepoUrlPanel({
             </div>
 
             {urlContext.limitedContext && (
-              <div className="flex items-start gap-2 rounded-lg border-2 border-amber-500/60 bg-amber-100/90 px-3 py-2 text-[11px] leading-relaxed text-amber-950 dark:border-amber-400/50 dark:bg-amber-950/60 dark:text-amber-100">
-                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-300" />
+              <div className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-[11px] leading-relaxed text-foreground">
+                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
                 <div>
-                  <p className="font-bold">
+                  <p className="font-semibold text-warning">
                     Client-rendered site — only the title was readable
                   </p>
-                  <p className="mt-0.5">
+                  <p className="mt-0.5 text-muted-foreground">
                     {urlContext.contextNotice ||
                       "Paste its public GitHub repo URL, record a quick voice note, or add 1–2 sentences in Cleaned Idea so drafts stay accurate."}
                   </p>
@@ -388,9 +388,9 @@ export function RepoUrlPanel({
       )}
 
       {onImportDocText && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-dashed border-[var(--border-soft)] bg-muted/20 px-3 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-border bg-muted/30 px-3 py-2.5">
           <div className="min-w-0">
-            <p className="text-[11px] font-bold text-foreground">
+            <p className="text-[11px] font-semibold text-foreground">
               Private repo?
             </p>
             <p className="text-[10px] text-muted-foreground">
@@ -491,11 +491,11 @@ export function ScreenshotsPanel({
         className={cn(
           "flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed px-4 py-6 text-center transition-colors cursor-pointer",
           isDragging
-            ? "border-[var(--primary)] bg-[var(--primary)]/10"
-            : "border-border bg-muted/20 hover:bg-muted/40"
+            ? "border-primary bg-primary-soft/60"
+            : "border-border bg-muted/30 hover:border-border-strong hover:bg-muted/50"
         )}
       >
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--primary)]/12 text-[var(--primary)]">
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-foreground">
           {isProcessing ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
@@ -511,7 +511,7 @@ export function ScreenshotsPanel({
       </div>
 
       {error && (
-        <div className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-[11px] text-red-700 dark:text-red-300">
+        <div className="flex items-start gap-2 rounded-lg border border-danger/25 bg-danger-soft px-3 py-2 text-[11px] text-danger">
           <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>{error}</span>
         </div>
@@ -537,7 +537,7 @@ export function ScreenshotsPanel({
                     onMediaChange(mediaAttachments.filter((m) => m.id !== item.id))
                   }
                   aria-label={`Remove ${item.name}`}
-                  className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-md bg-background/90 text-foreground hover:bg-background cursor-pointer shadow-xs"
+                  className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-md border border-border bg-card/90 text-foreground shadow-[var(--shadow-sm)] hover:bg-card cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -631,7 +631,7 @@ export function VocabularyChips({
           {vocabularyTerms.map((term) => (
             <span
               key={term}
-              className="inline-flex items-center gap-1 rounded-full border border-[var(--secondary-accent)]/25 bg-[var(--secondary-accent)]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#2340d6] dark:text-[#8ea3ff]"
+              className="inline-flex items-center gap-1 rounded-full border border-info/25 bg-info-soft px-2.5 py-0.5 text-[11px] font-medium text-info"
             >
               {term}
               <button

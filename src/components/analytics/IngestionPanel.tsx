@@ -136,7 +136,7 @@ export function IngestionPanel({
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <CardTitle className="text-base">Import Analytics</CardTitle>
+            <CardTitle>Import Analytics</CardTitle>
             <Badge variant="cobalt" className="font-mono text-[10px]">
               Zero paywall
             </Badge>
@@ -162,7 +162,7 @@ export function IngestionPanel({
       </CardHeader>
 
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-3 gap-1.5 rounded-full border-2 border-[#2b140b] bg-[#fcefd2] p-1 dark:border-[#ffc83d] dark:bg-[#23110b]">
+        <div className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-muted p-1">
           {(
             [
               { key: "reddit", label: "Reddit", icon: User },
@@ -178,14 +178,10 @@ export function IngestionPanel({
                 setError(null);
               }}
               className={cn(
-                "flex items-center justify-center gap-1.5 rounded-full py-2 text-[11px] font-extrabold uppercase tracking-wide transition-all cursor-pointer",
+                "flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium transition-colors cursor-pointer",
                 tab === key
-                  ? key === "reddit"
-                    ? "border-2 border-[#2b140b] bg-[#ff4d2e] text-white shadow-[2px_2px_0_#2b140b]"
-                    : key === "csv"
-                      ? "border-2 border-[#2b140b] bg-[#0b6b3a] text-[#fff7e8] shadow-[2px_2px_0_#2b140b]"
-                      : "border-2 border-[#2b140b] bg-[#2748ff] text-white shadow-[2px_2px_0_#2b140b]"
-                  : "border-2 border-transparent text-[#5b2414] dark:text-[#e2bfa6] hover:text-foreground"
+                  ? "bg-primary-soft text-primary-soft-foreground"
+                  : "text-muted-foreground hover:text-foreground"
               )}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -231,12 +227,12 @@ export function IngestionPanel({
               type="button"
               onClick={() => csvInputRef.current?.click()}
               disabled={isLoading}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[var(--border)] bg-muted/30 px-4 py-5 text-xs font-bold text-foreground hover:bg-muted/60 cursor-pointer"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border-strong bg-muted/40 px-4 py-5 text-xs font-medium text-foreground transition-colors hover:bg-muted cursor-pointer"
             >
               {isLoading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <FileSpreadsheet className="h-4 w-4 text-[#0b6b3a]" />
+                <FileSpreadsheet className="h-4 w-4 text-success" />
               )}
               <span>Upload native X or LinkedIn analytics CSV (parsed locally)</span>
             </button>
@@ -260,12 +256,12 @@ export function IngestionPanel({
               type="button"
               onClick={() => docInputRef.current?.click()}
               disabled={isLoading}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[var(--border)] bg-muted/30 px-4 py-5 text-xs font-bold text-foreground hover:bg-muted/60 cursor-pointer"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border-strong bg-muted/40 px-4 py-5 text-xs font-medium text-foreground transition-colors hover:bg-muted cursor-pointer"
             >
               {isLoading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <FileUp className="h-4 w-4 text-[#2748ff]" />
+                <FileUp className="h-4 w-4 text-info" />
               )}
               <span>
                 {isLoading
@@ -277,14 +273,14 @@ export function IngestionPanel({
         )}
 
         {error && (
-          <div className="flex items-start gap-2 rounded-xl border-2 border-[#2b140b] bg-[#ff3b7f] px-3 py-2 text-xs font-bold text-white">
+          <div className="flex items-start gap-2 rounded-xl border border-danger/25 bg-danger-soft px-3 py-2 text-xs font-medium text-danger">
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         {notice && (
-          <div className="rounded-xl border-2 border-[#2b140b] bg-[#c8f135] px-3 py-2 text-xs font-bold text-[#2b140b]">
+          <div className="rounded-xl border border-success/25 bg-success-soft px-3 py-2 text-xs font-medium text-success">
             {notice}
           </div>
         )}

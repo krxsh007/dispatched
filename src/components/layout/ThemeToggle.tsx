@@ -17,7 +17,7 @@ export function ThemeToggle() {
     return (
       <div
         aria-hidden="true"
-        className="h-9 w-[72px] rounded-full border-2 border-[#2b140b]/30 bg-white/15"
+        className="h-8 w-[64px] rounded-lg border border-border bg-muted/40"
       />
     );
   }
@@ -26,19 +26,19 @@ export function ThemeToggle() {
     <div
       role="group"
       aria-label="Color theme"
-      className="inline-flex items-center gap-0.5 rounded-full border-2 border-[#2b140b] bg-[#fff7e8] p-0.5 shadow-[2px_2px_0_#2b140b]"
+      className="inline-flex items-center gap-0.5 rounded-lg border border-border bg-card p-0.5"
     >
       <button
         type="button"
         onClick={() => setTheme("light")}
         aria-label="Light theme"
         aria-pressed={theme === "light"}
-        title="Bright Poster Mode"
+        title="Light mode"
         className={cn(
-          "inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors cursor-pointer",
+          "inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors cursor-pointer",
           theme === "light"
-            ? "bg-[#ffc83d] text-[#2b140b]"
-            : "text-[#6b4534] hover:text-[#2b140b]"
+            ? "bg-muted text-foreground"
+            : "text-muted-foreground hover:text-foreground"
         )}
       >
         <Sun className="h-3.5 w-3.5" />
@@ -48,12 +48,12 @@ export function ThemeToggle() {
         onClick={() => setTheme("dark")}
         aria-label="Dark theme"
         aria-pressed={theme === "dark"}
-        title="Espresso Dark Mode"
+        title="Dark mode"
         className={cn(
-          "inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors cursor-pointer",
+          "inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors cursor-pointer",
           theme === "dark"
-            ? "bg-[#2b140b] text-[#ffc83d]"
-            : "text-[#6b4534] hover:text-[#2b140b]"
+            ? "bg-muted text-foreground"
+            : "text-muted-foreground hover:text-foreground"
         )}
       >
         <Moon className="h-3.5 w-3.5" />

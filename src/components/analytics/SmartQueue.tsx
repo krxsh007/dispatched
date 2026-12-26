@@ -41,14 +41,14 @@ export function SmartQueue({ platform, slots, topTopics, drafts }: SmartQueuePro
     <Card className="flex flex-col">
       <CardHeader className="space-y-1">
         <div className="flex items-center justify-between gap-2">
-          <CardTitle className="text-base">Smart Queue</CardTitle>
+          <CardTitle>Smart Queue</CardTitle>
           <Badge variant="marigold" className="font-mono text-[10px]">
             .ICS Export
           </Badge>
         </div>
         <p className="text-xs font-medium text-muted-foreground">
           Best upcoming local posting windows for{" "}
-          <strong className="uppercase">{platform}</strong>.
+          <strong className="font-semibold text-foreground uppercase">{platform}</strong>.
         </p>
       </CardHeader>
 
@@ -56,14 +56,14 @@ export function SmartQueue({ platform, slots, topTopics, drafts }: SmartQueuePro
         {slots.map((slot, idx) => (
           <div
             key={`${slot.day}-${slot.hourStart}`}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-[var(--border-soft)] bg-muted/25 p-3"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 p-3"
           >
             <div className="min-w-0 space-y-0.5">
               <div className="flex items-center gap-2">
-                <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#2b140b] bg-[#c8f135] font-mono text-[10px] font-bold text-[#2b140b]">
+                <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary-soft font-mono text-[10px] font-semibold text-primary-soft-foreground">
                   {idx + 1}
                 </span>
-                <span className="text-xs font-bold text-foreground">{slot.label}</span>
+                <span className="text-xs font-semibold text-foreground">{slot.label}</span>
               </div>
               <p className="truncate pl-7 font-mono text-[10px] text-muted-foreground">
                 {slot.isColdStart ? "Default benchmark" : `Score ${slot.score}`} ·{" "}
@@ -90,9 +90,9 @@ export function SmartQueue({ platform, slots, topTopics, drafts }: SmartQueuePro
         ))}
 
         {topTopics.length > 0 && (
-          <div className="space-y-2 border-t-2 border-[var(--border-soft)] pt-3.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-foreground">
-              <Sparkles className="h-3.5 w-3.5 text-[#0b6b3a]" />
+          <div className="space-y-2 border-t border-border-soft pt-3.5">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+              <Sparkles className="h-3.5 w-3.5 text-success" />
               <span>Top performing topics (fed to Sarvam Prism)</span>
             </div>
             <div className="flex flex-wrap gap-1.5">

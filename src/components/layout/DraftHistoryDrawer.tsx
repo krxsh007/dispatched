@@ -65,20 +65,20 @@ export function DraftHistoryDrawer({
       <div
         onClick={onClose}
         aria-hidden="true"
-        className="absolute inset-0 bg-[#2b140b]/50 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-foreground/30 backdrop-blur-[2px]"
       />
 
       <aside
         role="dialog"
         aria-label="Recent drafts"
-        className="relative z-10 flex h-full w-full max-w-sm flex-col border-l-4 border-[#2b140b] bg-[#fff7e8] text-[#2b140b] dark:border-[#ffc83d] dark:bg-[#23110b] dark:text-[#fff7e8]"
+        className="relative z-10 flex h-full w-full max-w-sm flex-col border-l border-border bg-card text-foreground shadow-[var(--shadow-md)]"
       >
-        <div className="flex items-center justify-between border-b-2 border-[var(--border-soft)] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <div className="space-y-0.5">
-            <h2 className="font-display text-2xl uppercase tracking-wide">
+            <h2 className="font-serif text-xl tracking-tight">
               Recent Drafts
             </h2>
-            <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+            <p className="font-mono text-[11px] text-muted-foreground">
               Last {items.length} saved locally
             </p>
           </div>
@@ -86,13 +86,13 @@ export function DraftHistoryDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close drafts drawer"
-            className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-[var(--border)] bg-card text-foreground cursor-pointer"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="p-4 border-b-2 border-[var(--border-soft)]">
+        <div className="border-b border-border p-4">
           <Button
             className="w-full"
             onClick={() => {
@@ -119,10 +119,10 @@ export function DraftHistoryDrawer({
                 <div
                   key={item.id}
                   className={cn(
-                    "group flex flex-col gap-2 rounded-2xl border-2 p-3 transition-all",
+                    "group flex flex-col gap-2 rounded-2xl border p-3 transition-colors",
                     active
-                      ? "border-[#2b140b] bg-[#ffc83d]/35 shadow-[3px_3px_0_#2b140b] dark:border-[#ffc83d] dark:bg-[#3b1e14]"
-                      : "border-[var(--border-soft)] bg-card hover:border-[var(--border)]"
+                      ? "border-primary/40 bg-primary-soft shadow-[var(--shadow-sm)]"
+                      : "border-border bg-card hover:border-border-strong hover:bg-muted/40"
                   )}
                 >
                   <button
@@ -133,7 +133,7 @@ export function DraftHistoryDrawer({
                     }}
                     className="w-full text-left cursor-pointer"
                   >
-                    <p className="line-clamp-2 text-xs font-bold leading-snug">
+                    <p className="line-clamp-2 text-xs font-semibold leading-snug text-foreground">
                       {getPreviewTitle(item)}
                     </p>
                     <div className="mt-2 flex flex-wrap items-center gap-1">
@@ -167,7 +167,7 @@ export function DraftHistoryDrawer({
                       type="button"
                       onClick={() => onDeleteDraft(item.id)}
                       aria-label="Delete draft"
-                      className="rounded-full p-1 hover:bg-[#ff3b7f] hover:text-white cursor-pointer"
+                      className="rounded-full p-1 text-muted-foreground transition-colors hover:bg-danger-soft hover:text-danger cursor-pointer"
                     >
                       <Trash2 className="h-3 w-3" />
                     </button>

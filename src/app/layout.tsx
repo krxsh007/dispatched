@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Anton, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Anton, Instrument_Serif, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import "./globals.css";
 
@@ -7,6 +7,14 @@ const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
   variable: "--font-sans",
+  display: "swap",
+});
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: ["400"],
+  style: ["normal", "italic"],
+  variable: "--font-instrument-serif",
   display: "swap",
 });
 
@@ -26,7 +34,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "Dispatched — Voice to Distribution",
   description:
-    "Audio-only voice-to-distribution studio that turns rough spoken notes and public GitHub repos into punchy posts and bold launch cards.",
+    "Audio-only voice-to-distribution studio that turns rough spoken notes and public GitHub repos into punchy posts and clean launch cards.",
 };
 
 export default function RootLayout({
@@ -38,7 +46,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${plusJakarta.variable} ${anton.variable} ${jetbrainsMono.variable}`}
+      className={`${plusJakarta.variable} ${instrumentSerif.variable} ${anton.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-screen bg-background text-foreground font-sans antialiased">
         <ThemeProvider>{children}</ThemeProvider>

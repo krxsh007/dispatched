@@ -18,11 +18,11 @@ export function ScoreBar({ label, value, previousValue, direction }: ScoreBarPro
   const isGood = direction === "higher" ? pct >= 68 : pct <= 35;
   const isWarn = direction === "higher" ? pct >= 45 && pct < 68 : pct > 35 && pct <= 60;
 
-  const barColor = isGood
-    ? "#0b6b3a"
+  const barClass = isGood
+    ? "bg-success"
     : isWarn
-      ? "#ffc83d"
-      : "#ff3b7f";
+      ? "bg-warning"
+      : "bg-danger";
 
   const improved =
     prevPct !== null &&
@@ -33,32 +33,31 @@ export function ScoreBar({ label, value, previousValue, direction }: ScoreBarPro
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="font-bold text-foreground">{label}</span>
+        <span className="font-medium text-foreground">{label}</span>
         <div className="flex items-center gap-1.5">
           {prevPct !== null && delta !== 0 && (
             <span
               className={cn(
-                "rounded-full border border-[#2b140b] px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none",
+                "rounded-full border px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none",
                 improved
-                  ? "bg-[#c8f135] text-[#2b140b]"
-                  : "bg-[#ff3b7f] text-white"
+                  ? "border-success/25 bg-success-soft text-success"
+                  : "border-danger/25 bg-danger-soft text-danger"
               )}
             >
               {prevPct}% → {pct}%
             </span>
           )}
-          <span className="font-mono text-xs font-bold tabular-nums text-foreground">
+          <span className="font-mono text-xs font-semibold tabular-nums text-foreground">
             {pct}%
           </span>
         </div>
       </div>
 
-      <div className="h-2.5 w-full overflow-hidden rounded-full border-2 border-[#2b140b] bg-[#fcefd2] dark:border-[#ffc83d] dark:bg-[#23110b]">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
         <div
-          className="h-full transition-[width] duration-300"
+          className={cn("h-full rounded-full transition-[width] duration-300", barClass)}
           style={{
             width: `${Math.max(3, pct)}%`,
-            backgroundColor: barColor,
           }}
         />
       </div>

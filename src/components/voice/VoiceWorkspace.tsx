@@ -25,7 +25,6 @@ import {
 } from "@/components/voice/MediaContextInput";
 import { TranscriptEditor } from "@/components/voice/TranscriptEditor";
 import { VoiceRecorder } from "@/components/voice/VoiceRecorder";
-import { SparkleStar, StarburstBadge, WavyDivider } from "@/components/ui/accents";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { extractTopPerformingTopics } from "@/lib/analytics/heatmap";
@@ -69,75 +68,37 @@ const MODE_OPTIONS: Array<{ value: DictateMode; label: string }> = [
 const BANNER_CONFIG: Record<
   StudioStage,
   {
-    bg: string;
-    titleColor: string;
-    subtitleColor: string;
-    headline: string;
+    eyebrow: string;
+    lead: string;
+    accent: string;
     subtitle: string;
-    sticker: string;
-    stickerBg: string;
-    stickerFg: string;
-    starColor: string;
   }
 > = {
   capture: {
-    bg: "#5b2414",
-    titleColor: "#ffc83d",
-    subtitleColor: "#ffe9c4",
-    headline: "Speak it rough. Ship it sharp.",
+    eyebrow: "Step 01 · Capture",
+    lead: "Speak it rough.",
+    accent: "Ship it sharp.",
     subtitle: "30-second voice notes, public GitHub repos & pasted screenshots—all in one place.",
-    sticker: "30s Voice + Repo",
-    stickerBg: "#c8f135",
-    stickerFg: "#2b140b",
-    starColor: "#ffc83d",
   },
   studio: {
-    bg: "#0b6b3a",
-    titleColor: "#c8f135",
-    subtitleColor: "#eafff1",
-    headline: "Your posts, ready to ship.",
+    eyebrow: "Step 02 · Studio",
+    lead: "Your posts,",
+    accent: "ready to ship.",
     subtitle: "Grounded drafts for X, Reddit, LinkedIn & Instagram with live feed previews.",
-    sticker: "4 Platforms",
-    stickerBg: "#ff3b7f",
-    stickerFg: "#ffffff",
-    starColor: "#ffc83d",
   },
   cards: {
-    bg: "#ffc83d",
-    titleColor: "#2b140b",
-    subtitleColor: "#4f2515",
-    headline: "Make it stop the scroll.",
-    subtitle: "Bold 16:9 X launch cards & 5-slide 1080×1350 carousels with your screenshots.",
-    sticker: "PNG + 5-Slide ZIP",
-    stickerBg: "#0b6b3a",
-    stickerFg: "#fff7e8",
-    starColor: "#ff3b7f",
+    eyebrow: "Step 03 · Cards",
+    lead: "Visuals that",
+    accent: "stop the scroll.",
+    subtitle: "16:9 X launch cards & 5-slide 1080×1350 carousels with your screenshots.",
   },
   timing: {
-    bg: "#2748ff",
-    titleColor: "#c8f135",
-    subtitleColor: "#eef2ff",
-    headline: "Post when people listen.",
+    eyebrow: "Step 04 · Timing",
+    lead: "Post when people",
+    accent: "are listening.",
     subtitle: "Reddit JSON, CSV exports, Document AI screenshot parsing & .ics peak reminders.",
-    sticker: "Document AI + .ICS",
-    stickerBg: "#ffc83d",
-    stickerFg: "#2b140b",
-    starColor: "#ff3b7f",
   },
 };
-
-const MARQUEE_ITEMS = [
-  "Dispatched",
-  "Voice to Distribution",
-  "Sarvam Dictate",
-  "Saaras v4",
-  "Sarvam 105B",
-  "Mayura Translate",
-  "Bulbul v3",
-  "Sarvam Prism",
-  "Document AI",
-  "10 Indian Languages",
-];
 
 export function VoiceWorkspace() {
   const [activeStage, setActiveStage] = React.useState<StudioStage>("capture");
@@ -583,52 +544,30 @@ export function VoiceWorkspace() {
         onDeleteDraft={handleDeleteHistoryDraft}
       />
 
-      {/* Bold Color-Blocked Stage Banner + Wavy Transition */}
-      <div
-        className="relative transition-colors duration-200"
-        style={{ backgroundColor: banner.bg }}
-      >
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 pb-5 pt-4 sm:px-6 sm:pb-6 sm:pt-5">
-          <div className="relative space-y-1.5">
-            <div className="flex items-center gap-2.5">
-              <SparkleStar fill={banner.starColor} className="hidden h-7 w-7 sm:block" />
-              <h1
-                className="font-display text-4xl uppercase leading-[0.95] tracking-wide sm:text-5xl md:text-[56px]"
-                style={{ color: banner.titleColor }}
-              >
-                {banner.headline}
-              </h1>
-            </div>
-            <p
-              className="max-w-xl text-xs font-semibold sm:pl-9 sm:text-sm"
-              style={{ color: banner.subtitleColor }}
-            >
-              {banner.subtitle}
-            </p>
-          </div>
+      {/* Calm Editorial Stage Header */}
+      <section className="mx-auto w-full max-w-6xl px-4 pb-2 pt-8 sm:px-6 sm:pt-10">
+        <p className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+          <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+          <span>{banner.eyebrow}</span>
+        </p>
+        <h1 className="mt-2 font-serif text-4xl leading-[1.08] tracking-tight text-foreground sm:text-5xl">
+          {banner.lead} <em className="italic text-primary">{banner.accent}</em>
+        </h1>
+        <p className="mt-2 max-w-xl text-sm text-muted-foreground">{banner.subtitle}</p>
+      </section>
 
-          <StarburstBadge
-            label={banner.sticker}
-            bg={banner.stickerBg}
-            fg={banner.stickerFg}
-            className="hidden -rotate-6 sm:inline-flex"
-          />
-        </div>
-      </div>
-
-      <WavyDivider topColor={banner.bg} />
-
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 pb-10 pt-5 sm:px-6 sm:pt-6">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 pb-12 pt-5 sm:px-6 sm:pt-6">
         {pasteNotice && (
-          <div className="pop-card fixed bottom-14 right-5 z-50 rounded-full bg-[#c8f135] px-4 py-2 text-xs font-extrabold text-[#2b140b]">
-            {pasteNotice}
+          <div className="fixed bottom-6 right-6 z-50 inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-medium text-foreground shadow-[var(--shadow-md)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-success" />
+            <span>{pasteNotice}</span>
           </div>
         )}
 
         {error && (
           <div
             role="alert"
-            className="pop-card flex items-start gap-2.5 rounded-2xl bg-[#ff3b7f] px-4 py-3 text-xs font-bold text-white"
+            className="flex items-start gap-2.5 rounded-xl border border-danger/25 bg-danger-soft px-4 py-3 text-sm text-danger"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span className="leading-relaxed">{error}</span>
@@ -638,21 +577,26 @@ export function VoiceWorkspace() {
         {/* STAGE 1: FOCUSED CAPTURE DESK */}
         {activeStage === "capture" && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            {/* Unified Tactile Source Deck */}
+            {/* Unified Source Deck */}
             <Card className="flex flex-col lg:col-span-5">
               <CardHeader className="p-3">
-                <div className="grid grid-cols-3 gap-1.5 rounded-full border-2 border-[#2b140b] bg-[#fcefd2] p-1 dark:bg-[#23110b] dark:border-[#ffc83d]">
+                <div className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-muted/60 p-1">
                   <button
                     type="button"
                     onClick={() => setSourceTab("voice")}
                     className={cn(
-                      "flex items-center justify-center gap-1.5 rounded-full py-2 text-xs font-extrabold uppercase tracking-wide transition-all cursor-pointer",
+                      "flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium transition-all cursor-pointer",
                       sourceTab === "voice"
-                        ? "border-2 border-[#2b140b] bg-[#ff4d2e] text-white shadow-[2px_2px_0_#2b140b]"
-                        : "border-2 border-transparent text-[#5b2414] dark:text-[#e2bfa6] hover:text-foreground"
+                        ? "bg-card text-foreground shadow-[var(--shadow-sm)]"
+                        : "text-muted-foreground hover:text-foreground"
                     )}
                   >
-                    <Mic className="h-3.5 w-3.5" />
+                    <Mic
+                      className={cn(
+                        "h-3.5 w-3.5",
+                        sourceTab === "voice" ? "text-primary" : ""
+                      )}
+                    />
                     <span>Voice</span>
                   </button>
 
@@ -660,16 +604,21 @@ export function VoiceWorkspace() {
                     type="button"
                     onClick={() => setSourceTab("repo")}
                     className={cn(
-                      "flex items-center justify-center gap-1.5 rounded-full py-2 text-xs font-extrabold uppercase tracking-wide transition-all cursor-pointer",
+                      "flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium transition-all cursor-pointer",
                       sourceTab === "repo"
-                        ? "border-2 border-[#2b140b] bg-[#0b6b3a] text-[#fff7e8] shadow-[2px_2px_0_#2b140b]"
-                        : "border-2 border-transparent text-[#5b2414] dark:text-[#e2bfa6] hover:text-foreground"
+                        ? "bg-card text-foreground shadow-[var(--shadow-sm)]"
+                        : "text-muted-foreground hover:text-foreground"
                     )}
                   >
-                    <GitBranch className="h-3.5 w-3.5" />
+                    <GitBranch
+                      className={cn(
+                        "h-3.5 w-3.5",
+                        sourceTab === "repo" ? "text-primary" : ""
+                      )}
+                    />
                     <span>Repo</span>
                     {session.urlContext && (
-                      <span className="h-2 w-2 rounded-full bg-[#c8f135]" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-primary" />
                     )}
                   </button>
 
@@ -677,16 +626,21 @@ export function VoiceWorkspace() {
                     type="button"
                     onClick={() => setSourceTab("screenshots")}
                     className={cn(
-                      "flex items-center justify-center gap-1.5 rounded-full py-2 text-xs font-extrabold uppercase tracking-wide transition-all cursor-pointer",
+                      "flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium transition-all cursor-pointer",
                       sourceTab === "screenshots"
-                        ? "border-2 border-[#2b140b] bg-[#ff3b7f] text-white shadow-[2px_2px_0_#2b140b]"
-                        : "border-2 border-transparent text-[#5b2414] dark:text-[#e2bfa6] hover:text-foreground"
+                        ? "bg-card text-foreground shadow-[var(--shadow-sm)]"
+                        : "text-muted-foreground hover:text-foreground"
                     )}
                   >
-                    <ImagePlus className="h-3.5 w-3.5" />
+                    <ImagePlus
+                      className={cn(
+                        "h-3.5 w-3.5",
+                        sourceTab === "screenshots" ? "text-primary" : ""
+                      )}
+                    />
                     <span>Pics</span>
                     {session.mediaAttachments.length > 0 && (
-                      <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#ffc83d] px-1 font-mono text-[10px] font-bold text-[#2b140b]">
+                      <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-muted px-1 font-mono text-[10px] font-medium text-muted-foreground">
                         {session.mediaAttachments.length}
                       </span>
                     )}
@@ -698,14 +652,14 @@ export function VoiceWorkspace() {
                 {sourceTab === "voice" && (
                   <div className="space-y-4">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="inline-flex rounded-full border-2 border-[var(--border-soft)] bg-muted p-0.5">
+                      <div className="inline-flex rounded-lg border border-border bg-muted/60 p-0.5">
                         <button
                           type="button"
                           onClick={() => setCaptureTab("record")}
                           className={cn(
-                            "inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition-colors cursor-pointer",
+                            "inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
                             captureTab === "record"
-                              ? "bg-[#2b140b] text-[#ffc83d] dark:bg-[#ffc83d] dark:text-[#2b140b]"
+                              ? "bg-card text-foreground shadow-[var(--shadow-sm)]"
                               : "text-muted-foreground hover:text-foreground"
                           )}
                         >
@@ -716,9 +670,9 @@ export function VoiceWorkspace() {
                           type="button"
                           onClick={() => setCaptureTab("upload")}
                           className={cn(
-                            "inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition-colors cursor-pointer",
+                            "inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
                             captureTab === "upload"
-                              ? "bg-[#2b140b] text-[#ffc83d] dark:bg-[#ffc83d] dark:text-[#2b140b]"
+                              ? "bg-card text-foreground shadow-[var(--shadow-sm)]"
                               : "text-muted-foreground hover:text-foreground"
                           )}
                         >
@@ -735,10 +689,10 @@ export function VoiceWorkspace() {
                             onClick={() => setMode(opt.value)}
                             disabled={isProcessing || voiceEngine === "saaras"}
                             className={cn(
-                              "rounded-full px-2.5 py-1 text-[10px] font-bold transition-colors cursor-pointer disabled:opacity-40",
+                              "rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-40",
                               mode === opt.value
-                                ? "bg-[#c8f135] text-[#2b140b] border border-[#2b140b]"
-                                : "text-muted-foreground hover:text-foreground border border-transparent"
+                                ? "bg-primary-soft text-primary-soft-foreground"
+                                : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
                             )}
                           >
                             {opt.label}
@@ -747,15 +701,15 @@ export function VoiceWorkspace() {
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[var(--border-soft)] bg-muted/30 px-2.5 py-1.5">
-                      <div className="inline-flex gap-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/40 px-2.5 py-1.5">
+                      <div className="inline-flex rounded-lg border border-border bg-muted/60 p-0.5">
                         <button
                           type="button"
                           onClick={() => setVoiceEngine("dictate")}
                           className={cn(
-                            "rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase cursor-pointer",
+                            "rounded-md px-2.5 py-0.5 text-[11px] font-medium transition-colors cursor-pointer",
                             voiceEngine === "dictate"
-                              ? "bg-[#ff4d2e] text-white"
+                              ? "bg-card text-foreground shadow-[var(--shadow-sm)]"
                               : "text-muted-foreground hover:text-foreground"
                           )}
                         >
@@ -766,13 +720,15 @@ export function VoiceWorkspace() {
                           onClick={() => setVoiceEngine("saaras")}
                           title="Speak in an Indian language and translate straight to English"
                           className={cn(
-                            "rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase cursor-pointer",
+                            "inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-[11px] font-medium transition-colors cursor-pointer",
                             voiceEngine === "saaras"
-                              ? "bg-[#0b6b3a] text-[#fff7e8]"
+                              ? "bg-card text-foreground shadow-[var(--shadow-sm)]"
                               : "text-muted-foreground hover:text-foreground"
                           )}
                         >
-                          Saaras → EN
+                          <span>Saaras</span>
+                          <ArrowRight className="h-3 w-3" />
+                          <span>EN</span>
                         </button>
                       </div>
 
@@ -780,7 +736,7 @@ export function VoiceWorkspace() {
                         aria-label="Spoken language"
                         value={voiceLang}
                         onChange={(e) => setVoiceLang(e.target.value)}
-                        className="rounded-full border border-[var(--border-soft)] bg-card px-2 py-0.5 text-[11px] font-bold text-foreground focus:outline-none cursor-pointer"
+                        className="rounded-lg border border-border bg-card px-2 py-0.5 text-[11px] font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--ring)]/30 cursor-pointer"
                       >
                         <option value="auto">Auto-detect</option>
                         {SUPPORTED_LANGUAGES.map((lang) => (
@@ -940,15 +896,11 @@ export function VoiceWorkspace() {
         )}
       </main>
 
-      {/* Playful Brand Ticker Footer */}
-      <footer className="overflow-hidden border-t-2 border-[#2b140b] bg-[#2b140b] py-2.5 text-[#ffc83d]">
-        <div className="marquee-track items-center gap-8 font-display text-sm uppercase tracking-wider">
-          {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
-            <span key={idx} className="inline-flex items-center gap-8">
-              <span>{item}</span>
-              <span className="text-[#c8f135]">✦</span>
-            </span>
-          ))}
+      {/* Subtle Footer */}
+      <footer className="border-t border-border py-5">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 text-xs text-muted-foreground sm:px-6">
+          <span className="font-serif text-sm text-foreground">Dispatched</span>
+          <span>Audio-first publishing studio · Guest mode, saved locally</span>
         </div>
       </footer>
     </div>

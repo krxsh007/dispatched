@@ -110,7 +110,7 @@ export function TranscriptEditor({
             disabled={!cleanedIdea}
           >
             {copied ? (
-              <Check className="h-3.5 w-3.5 text-emerald-500" />
+              <Check className="h-3.5 w-3.5 text-success" />
             ) : (
               <Copy className="h-3.5 w-3.5" />
             )}
@@ -181,7 +181,7 @@ export function TranscriptEditor({
         )}
 
         {lastDictate?.degraded && (
-          <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+          <div className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-xs text-warning">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>
               Post-processing fell back to the raw transcript: {lastDictate.degraded}
@@ -202,7 +202,7 @@ export function TranscriptEditor({
               <button
                 type="button"
                 onClick={() => setShowRaw((prev) => !prev)}
-                className="inline-flex items-center gap-1 rounded-full border-2 border-[var(--border-soft)] bg-muted/40 px-3 py-1 text-[11px] font-bold text-muted-foreground hover:text-foreground cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/50 px-3 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground cursor-pointer"
               >
                 <span>Compare raw transcript</span>
                 {showRaw ? (
@@ -215,7 +215,7 @@ export function TranscriptEditor({
                 <button
                   type="button"
                   onClick={() => setShowFixBar((prev) => !prev)}
-                  className="inline-flex items-center gap-1 rounded-full border-2 border-[var(--border-soft)] bg-muted/40 px-3 py-1 text-[11px] font-bold text-muted-foreground hover:text-foreground cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/50 px-3 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground cursor-pointer"
                 >
                   <SpellCheck className="h-3.5 w-3.5" />
                   <span>Fix misheard word</span>
@@ -224,7 +224,7 @@ export function TranscriptEditor({
             </div>
 
             {showRaw && (
-              <div className="rounded-xl border-2 border-[var(--border-soft)] bg-muted/25 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+              <div className="rounded-xl border border-border bg-muted/40 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
                 {rawTranscript}
               </div>
             )}
@@ -232,7 +232,7 @@ export function TranscriptEditor({
             {showFixBar && (
               <form
                 onSubmit={handleApplyWordFix}
-                className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-[#2b140b] bg-[#fcefd2] p-2.5 dark:border-[#ffc83d] dark:bg-[#23110b]"
+                className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-muted p-2.5"
               >
                 <Input
                   value={misheardWord}
@@ -240,7 +240,7 @@ export function TranscriptEditor({
                   placeholder="Misheard (e.g. Dispatch)"
                   className="h-8 flex-1 min-w-[120px] bg-card text-xs"
                 />
-                <span className="font-mono text-xs font-bold">→</span>
+                <span className="font-mono text-xs font-medium text-muted-foreground">→</span>
                 <Input
                   value={correctWord}
                   onChange={(e) => setCorrectWord(e.target.value)}
@@ -258,7 +258,7 @@ export function TranscriptEditor({
             )}
 
             {fixNotice && (
-              <p className="text-[11px] font-bold text-[#0b6b3a] dark:text-[#c8f135]">
+              <p className="text-[11px] font-medium text-success">
                 {fixNotice}
               </p>
             )}

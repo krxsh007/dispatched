@@ -295,7 +295,7 @@ export function CardStudio({
           )}
 
           {onNext && (
-            <Button size="sm" variant="emerald" onClick={onNext}>
+            <Button size="sm" variant="outline" onClick={onNext}>
               <span>Timing</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Button>
@@ -309,14 +309,14 @@ export function CardStudio({
           <CardContent className="space-y-5 p-5">
             <div className="space-y-2">
               <label className="text-xs font-semibold text-foreground">Format</label>
-              <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
+              <div className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-muted/60 p-1">
                 <button
                   type="button"
                   onClick={() => setFormat("x-16-9")}
                   className={cn(
-                    "rounded-lg py-2 text-xs font-semibold transition-all cursor-pointer",
+                    "rounded-lg py-2 text-xs font-medium transition-colors cursor-pointer",
                     format === "x-16-9"
-                      ? "bg-card text-foreground shadow-xs"
+                      ? "bg-card text-foreground shadow-[var(--shadow-sm)]"
                       : "text-muted-foreground hover:text-foreground"
                   )}
                 >
@@ -326,9 +326,9 @@ export function CardStudio({
                   type="button"
                   onClick={() => setFormat("carousel-4-5")}
                   className={cn(
-                    "rounded-lg py-2 text-xs font-semibold transition-all cursor-pointer",
+                    "rounded-lg py-2 text-xs font-medium transition-colors cursor-pointer",
                     format === "carousel-4-5"
-                      ? "bg-card text-foreground shadow-xs"
+                      ? "bg-card text-foreground shadow-[var(--shadow-sm)]"
                       : "text-muted-foreground hover:text-foreground"
                   )}
                 >
@@ -348,14 +348,14 @@ export function CardStudio({
                       type="button"
                       onClick={() => setTemplate(t.key)}
                       className={cn(
-                        "flex items-center gap-2.5 rounded-xl border p-2 text-left text-xs font-semibold transition-all cursor-pointer",
+                        "flex items-center gap-2.5 rounded-xl border p-2 text-left text-xs font-medium transition-colors cursor-pointer",
                         active
-                          ? "border-[var(--primary)] bg-[var(--primary)]/10 text-foreground"
-                          : "border-border bg-muted/20 text-muted-foreground hover:text-foreground"
+                          ? "border-primary/30 bg-primary-soft text-primary-soft-foreground"
+                          : "border-border bg-card text-muted-foreground hover:bg-muted/50 hover:text-foreground"
                       )}
                     >
                       <span
-                        className="h-6 w-6 shrink-0 rounded-lg border border-black/10 shadow-xs"
+                        className="h-6 w-6 shrink-0 rounded-lg border border-black/10 shadow-[var(--shadow-sm)]"
                         style={{ background: t.swatch }}
                       />
                       <span>{t.label}</span>
@@ -406,7 +406,7 @@ export function CardStudio({
                     (format === "x-16-9"
                       ? selectedHeroImageId === "auto"
                       : (slideImageMap[safeSlideIdx] ?? "auto") === "auto")
-                      ? "border-[var(--primary)] bg-[var(--primary)]/15 text-foreground font-bold"
+                      ? "border-primary/30 bg-primary-soft text-primary-soft-foreground"
                       : "border-border text-muted-foreground hover:text-foreground"
                   )}
                 >
@@ -426,7 +426,7 @@ export function CardStudio({
                     (format === "x-16-9"
                       ? selectedHeroImageId === "none"
                       : slideImageMap[safeSlideIdx] === "none")
-                      ? "border-foreground/40 bg-muted text-foreground"
+                      ? "border-border-strong bg-muted text-foreground"
                       : "border-border text-muted-foreground hover:text-foreground"
                   )}
                 >
@@ -454,7 +454,7 @@ export function CardStudio({
                       className={cn(
                         "flex items-center gap-1.5 rounded-lg border p-1 pr-2 text-[11px] font-medium transition-colors cursor-pointer",
                         active
-                          ? "border-[var(--primary)] bg-[var(--primary)]/10 text-foreground"
+                          ? "border-primary/30 bg-primary-soft text-primary-soft-foreground"
                           : "border-border text-muted-foreground hover:text-foreground"
                       )}
                     >
@@ -503,10 +503,10 @@ export function CardStudio({
           </CardContent>
         </Card>
 
-        {/* Bold Poster Preview Stage */}
-        <div className="pop-card studio-canvas-bg flex min-h-[440px] items-center justify-center overflow-hidden rounded-3xl p-6 lg:col-span-8">
+        {/* Preview Stage */}
+        <div className="studio-canvas-bg flex min-h-[440px] items-center justify-center overflow-hidden rounded-2xl border border-border p-6 shadow-[var(--shadow-sm)] lg:col-span-8">
           {format === "x-16-9" ? (
-            <div className="relative aspect-[16/9] w-full max-w-[660px] overflow-hidden rounded-xl shadow-2xl">
+            <div className="relative aspect-[16/9] w-full max-w-[660px] overflow-hidden rounded-xl shadow-[var(--shadow-md)]">
               <div
                 style={{
                   width: "1200px",
@@ -529,7 +529,7 @@ export function CardStudio({
               </div>
             </div>
           ) : (
-            <div className="relative h-[432px] w-[346px] overflow-hidden rounded-xl shadow-2xl sm:h-[513px] sm:w-[410px]">
+            <div className="relative h-[432px] w-[346px] overflow-hidden rounded-xl shadow-[var(--shadow-md)] sm:h-[513px] sm:w-[410px]">
               <div
                 style={{
                   width: "1080px",

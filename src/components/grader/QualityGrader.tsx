@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { diffWords } from "@/lib/diff/words";
+import { cn } from "@/lib/utils";
 import type {
   InstagramDraft,
   LinkedInDraft,
@@ -252,7 +253,7 @@ export function QualityGrader({
     <Card>
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0">
         <div className="flex items-center gap-2">
-          <CardTitle className="text-base">Pre-Post Check</CardTitle>
+          <CardTitle>Pre-Post Check</CardTitle>
           <Badge variant="lime" className="font-mono text-[10px]">
             Sarvam Prism
           </Badge>
@@ -279,7 +280,7 @@ export function QualityGrader({
         {error && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-xl border-2 border-[#2b140b] bg-[#ff3b7f] px-3 py-2 text-xs font-bold text-white"
+            className="flex items-start gap-2 rounded-xl border border-danger/25 bg-danger-soft px-3 py-2 text-xs font-medium text-danger"
           >
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>{error}</span>
@@ -291,7 +292,7 @@ export function QualityGrader({
             Run Sarvam Prism to score hook strength, generic buzzword risk, promo tone,
             topic focus, and whether every claim is grounded in your voice note or repo.
             {historicalTopTopics && historicalTopTopics.length > 0 && (
-              <span className="mt-1 block font-semibold text-[#0b6b3a] dark:text-[#c8f135]">
+              <span className="mt-1 block font-medium text-success">
                 Topic Alignment uses {historicalTopTopics.length} top topics from Timing.
               </span>
             )}
@@ -342,25 +343,24 @@ export function QualityGrader({
             </div>
 
             {issueCount === 0 ? (
-              <div className="flex items-center gap-2 rounded-2xl border-2 border-[#2b140b] bg-[#c8f135] px-3.5 py-2.5 text-xs font-bold text-[#2b140b]">
+              <div className="flex items-center gap-2 rounded-xl border border-success/25 bg-success-soft px-3.5 py-2.5 text-xs font-medium text-success">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
                 <span>Clean draft — grounded, specific, and ready to post.</span>
               </div>
             ) : (
-              <div className="space-y-3 border-t-2 border-[var(--border-soft)] pt-3.5">
+              <div className="space-y-3 border-t border-border-soft pt-3.5">
                 {grade.flags.length > 0 && (
                   <ul className="space-y-1.5">
                     {grade.flags.map((flag) => (
                       <li
                         key={flag.id}
-                        className="flex items-start gap-2 rounded-xl border-2 border-[#2b140b]/15 bg-[#fff7e8] px-3 py-2 text-xs font-semibold text-[#2b140b] dark:bg-[#23110b] dark:text-[#fff7e8]"
+                        className="flex items-start gap-2 rounded-xl border border-border bg-muted/60 px-3 py-2 text-xs font-medium text-foreground"
                       >
                         <span
-                          className="mt-1 h-2 w-2 shrink-0 rounded-full"
-                          style={{
-                            backgroundColor:
-                              flag.severity === "risk" ? "#ff3b7f" : "#ffc83d",
-                          }}
+                          className={cn(
+                            "mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full",
+                            flag.severity === "risk" ? "bg-danger" : "bg-warning"
+                          )}
                         />
                         <span>{flag.message}</span>
                       </li>
@@ -370,18 +370,18 @@ export function QualityGrader({
 
                 {grade.lineIssues.length > 0 && (
                   <div className="space-y-1.5">
-                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#ff3b7f]">
+                    <p className="text-xs font-semibold text-danger">
                       Red-pen highlights
                     </p>
                     {grade.lineIssues.slice(0, 3).map((issue) => (
                       <div
                         key={issue.index}
-                        className="rounded-xl border-2 border-[#ff3b7f] bg-[#ff3b7f]/10 px-3 py-2 text-xs text-foreground"
+                        className="rounded-xl border border-danger/25 bg-danger-soft px-3 py-2 text-xs text-foreground"
                       >
-                        <span className="mb-1 inline-block rounded-full bg-[#ff3b7f] px-2 py-0.5 font-mono text-[10px] font-bold text-white">
+                        <span className="mb-1 inline-block rounded-full bg-danger/15 px-2 py-0.5 font-mono text-[10px] font-medium text-danger">
                           Flagged · {Math.round(issue.risk * 100)}%
                         </span>
-                        <p className="line-clamp-3 font-medium underline decoration-[#ff3b7f] decoration-wavy underline-offset-4">
+                        <p className="line-clamp-3 font-medium underline decoration-danger decoration-wavy underline-offset-4">
                           {issue.text}
                         </p>
                       </div>
@@ -411,9 +411,9 @@ export function QualityGrader({
 
             {/* Word-Level Diff + Undo */}
             {undoSnapshot && (
-              <div className="space-y-2 rounded-2xl border-2 border-[#2b140b] bg-[#fff7e8] p-3 text-[#2b140b] dark:bg-[#23110b] dark:text-[#fff7e8] dark:border-[#ffc83d]">
+              <div className="space-y-2 rounded-xl border border-border bg-muted/60 p-3 text-foreground">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider">
+                  <span className="text-xs font-semibold text-muted-foreground">
                     What changed
                   </span>
                   <div className="flex items-center gap-1">
@@ -441,7 +441,7 @@ export function QualityGrader({
                       return (
                         <del
                           key={idx}
-                          className="rounded bg-[#ff3b7f]/25 px-0.5 text-[#9f1239] dark:text-[#ff9ab8]"
+                          className="rounded bg-danger-soft px-0.5 text-danger"
                         >
                           {token.text}
                         </del>
@@ -451,7 +451,7 @@ export function QualityGrader({
                       return (
                         <ins
                           key={idx}
-                          className="rounded bg-[#c8f135]/70 px-0.5 font-semibold text-[#2b140b] no-underline"
+                          className="rounded bg-success-soft px-0.5 font-medium text-success no-underline"
                         >
                           {token.text}
                         </ins>
