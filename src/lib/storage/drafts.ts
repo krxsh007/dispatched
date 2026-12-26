@@ -1,7 +1,8 @@
-import type { DraftSession, VoiceProfile } from "@/types/dispatched";
+import type { AnalyticsPost, DraftSession, VoiceProfile } from "@/types/dispatched";
 
 const STORAGE_KEY = "dispatched:session:v1";
 const HISTORY_KEY = "dispatched:history:v1";
+const ANALYTICS_KEY = "dispatched:analytics:v1";
 const VOICE_PROFILES_KEY = "dispatched:voice-profiles:v1";
 const MAX_HISTORY_ITEMS = 10;
 
@@ -217,6 +218,27 @@ export function saveCustomVoiceProfiles(profiles: VoiceProfile[]): void {
   try {
     const customOnly = profiles.filter((profile) => !profile.builtIn);
     window.localStorage.setItem(VOICE_PROFILES_KEY, JSON.stringify(customOnly));
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+export function loadAnalyticsPosts(): AnalyticsPost[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(ANALYTICS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? (parsed as AnalyticsPost[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveAnalyticsPosts(posts: AnalyticsPost[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(ANALYTICS_KEY, JSON.stringify(posts.slice(0, 300)));
   } catch {
     // Ignore storage errors.
   }
