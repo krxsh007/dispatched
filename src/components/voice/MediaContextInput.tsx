@@ -253,11 +253,15 @@ export function RepoUrlPanel({
                     {urlContext.title}
                   </p>
                 </div>
-                {urlContext.description && (
+                {urlContext.description ? (
                   <p className="line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
                     {urlContext.description}
                   </p>
-                )}
+                ) : !repo && !urlContext.limitedContext && urlContext.bodyExcerpt ? (
+                  <p className="line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
+                    {urlContext.bodyExcerpt}
+                  </p>
+                ) : null}
               </div>
               <button
                 type="button"
@@ -272,6 +276,21 @@ export function RepoUrlPanel({
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
+
+            {urlContext.limitedContext && (
+              <div className="flex items-start gap-2 rounded-lg border-2 border-amber-500/60 bg-amber-100/90 px-3 py-2 text-[11px] leading-relaxed text-amber-950 dark:border-amber-400/50 dark:bg-amber-950/60 dark:text-amber-100">
+                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-300" />
+                <div>
+                  <p className="font-bold">
+                    Client-rendered site — only the title was readable
+                  </p>
+                  <p className="mt-0.5">
+                    {urlContext.contextNotice ||
+                      "Paste its public GitHub repo URL, record a quick voice note, or add 1–2 sentences in Cleaned Idea so drafts stay accurate."}
+                  </p>
+                </div>
+              </div>
+            )}
 
             {repo && (
               <div className="space-y-2.5 border-t border-border pt-2.5">

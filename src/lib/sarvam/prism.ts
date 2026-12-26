@@ -65,8 +65,13 @@ function summarizeContext(urlContext?: UrlContext | null): string {
     if (r.readmeExcerpt) {
       parts.push(`README: ${r.readmeExcerpt.slice(0, 1400)}`);
     }
-  } else if (urlContext.headings.length > 0) {
-    parts.push(`Headings: ${urlContext.headings.join(" | ")}`);
+  } else {
+    if (urlContext.headings.length > 0) {
+      parts.push(`Headings: ${urlContext.headings.join(" | ")}`);
+    }
+    if (urlContext.bodyExcerpt?.trim()) {
+      parts.push(`Excerpt: ${urlContext.bodyExcerpt.trim().slice(0, 1000)}`);
+    }
   }
   return parts.join("\n");
 }

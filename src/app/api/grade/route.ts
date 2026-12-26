@@ -25,6 +25,9 @@ const urlContextSchema = z.object({
   title: z.string(),
   description: z.string(),
   headings: z.array(z.string()),
+  bodyExcerpt: z.string().max(1500).optional(),
+  limitedContext: z.boolean().optional(),
+  contextNotice: z.string().max(500).optional(),
   previewImageDataUrl: z.string().nullable().optional().transform(() => null),
   repoBreakdown: repoBreakdownSchema.nullable().optional(),
 });

@@ -355,12 +355,30 @@ export function VoiceWorkspace() {
     }
   };
 
+  const captionChars = session.mediaAttachments.reduce(
+    (sum, m) => sum + m.caption.trim().length,
+    0
+  );
+  const isThinUrlOnly =
+    Boolean(session.urlContext) &&
+    !session.urlContext?.repoBreakdown &&
+    Boolean(session.urlContext?.limitedContext) &&
+    session.cleanedIdea.trim().length < 20 &&
+    captionChars < 20;
+
   const canGenerate =
     session.cleanedIdea.trim().length > 0 || Boolean(session.urlContext);
 
   const handleGenerateAndOpenStudio = async () => {
     if (!canGenerate) {
       setActiveStage("studio");
+      return;
+    }
+
+    if (isThinUrlOnly && session.urlContext) {
+      setError(
+        `Only the page title could be read from ${session.urlContext.url} (it looks like a JavaScript-rendered app with no public HTML description). Record a quick voice note, type 1–2 sentences about what your product does in Cleaned Idea, or paste its public GitHub repo URL instead.`
+      );
       return;
     }
 

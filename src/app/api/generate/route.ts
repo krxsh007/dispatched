@@ -31,6 +31,9 @@ const urlContextSchema = z.object({
   title: z.string(),
   description: z.string(),
   headings: z.array(z.string()),
+  bodyExcerpt: z.string().max(1500).optional(),
+  limitedContext: z.boolean().optional(),
+  contextNotice: z.string().max(500).optional(),
   // Never pass large image Data URLs to the LLM route.
   previewImageDataUrl: z.string().nullable().optional().transform(() => null),
   repoBreakdown: repoBreakdownSchema.nullable().optional(),
@@ -146,6 +149,27 @@ export async function POST(request: Request) {
         },
         { status: 400 }
       );
+    }
+
+    if (payload.urlContext && !payload.urlContext.repoBreakdown) {
+      const signalLength =
+        payload.urlContext.description.trim().length +
+        payload.urlContext.headings.join(" ").trim().length +
+        (payload.urlContext.bodyExcerpt?.trim().length ?? 0);
+      const isThinUrl = Boolean(payload.urlContext.limitedContext) || signalLength < 120;
+      const captionChars = (payload.mediaAttachments ?? []).reduce(
+        (sum, m) => sum + m.caption.trim().length,
+        0
+      );
+
+      if (isThinUrl && payload.cleanedIdea.trim().length < 20 && captionChars < 20) {
+        return NextResponse.json(
+          {
+            error: `Only the page title could be read from ${payload.urlContext.url} (it looks like a JavaScript-rendered app with no public HTML description). Record a quick voice note, type 1–2 sentences about what your product does in Cleaned Idea, or paste its public GitHub repo URL instead.`,
+          },
+          { status: 422 }
+        );
+      }
     }
 
     const drafts = await generatePlatformDrafts({

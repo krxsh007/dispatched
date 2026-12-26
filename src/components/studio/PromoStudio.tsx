@@ -158,7 +158,9 @@ export function PromoStudio({
           ? "Voice + URL"
           : hasIdea
             ? "Voice Note"
-            : "No source yet";
+            : hasUrl
+              ? "URL-Only"
+              : "No source yet";
 
   const productImages = React.useMemo(() => {
     const items: Array<{ id: string; label: string; dataUrl: string }> = [];

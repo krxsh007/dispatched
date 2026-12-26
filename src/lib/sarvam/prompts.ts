@@ -12,7 +12,7 @@ export interface ChatMessage {
 const EDITORIAL_RULES = `You are the editor of Dispatched, a minimal publishing desk for builders and creators.
 
 Strict rules:
-1. ZERO invented claims: never invent user counts, benchmarks, metrics, pricing, customer quotes, or features that are not explicitly stated in the provided voice note, screenshot captions, website metadata, or GitHub codebase breakdown.
+1. ZERO invented claims: never invent user counts, benchmarks, metrics, pricing, customer quotes, or features that are not explicitly stated in the provided voice note, screenshot captions, website metadata, or GitHub codebase breakdown. NEVER guess what a product does, its storage model, tech stack, or features from its name, title, or URL alone.
 2. ZERO corporate clichés: avoid generic buzzwords such as "game-changing", "revolutionary", "excited to announce", "thrilled to share", "seamless", "unlock", "supercharge", "delve", "elevate", "cutting-edge", "harness", "landscape", "in today's fast-paced world", or "let's dive in".
 3. Write like a real builder sharing concrete work: plain verbs, specific technical details from the source, crisp rhythm, honest trade-offs where present.
 4. Return ONLY valid JSON matching the exact requested schema — no markdown prose outside the JSON.`;
@@ -57,8 +57,13 @@ export function formatSourceContext(input: {
       if (r.readmeExcerpt) {
         lines.push(`README Excerpt:\n${r.readmeExcerpt.slice(0, 2600)}`);
       }
-    } else if (u.headings.length > 0) {
-      lines.push(`Key Page Headings: ${u.headings.join(" | ")}`);
+    } else {
+      if (u.headings.length > 0) {
+        lines.push(`Key Page Headings: ${u.headings.join(" | ")}`);
+      }
+      if (u.bodyExcerpt?.trim()) {
+        lines.push(`Page Excerpt:\n${u.bodyExcerpt.trim().slice(0, 1200)}`);
+      }
     }
     sections.push(`## Linked Project / Repository Context\n${lines.join("\n")}`);
   }

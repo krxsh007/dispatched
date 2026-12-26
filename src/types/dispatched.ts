@@ -44,6 +44,9 @@ export interface UrlContext {
   title: string;
   description: string;
   headings: string[];
+  bodyExcerpt?: string;
+  limitedContext?: boolean;
+  contextNotice?: string;
   previewImageDataUrl: string | null;
   repoBreakdown?: RepoBreakdown | null;
 }

@@ -277,6 +277,96 @@ function parseAttributes(tag: string): Record<string, string> {
   return attrs;
 }
 
+function collectJsonLdText(node: unknown, descriptions: string[], extras: string[]): void {
+  if (!node || typeof node !== "object") return;
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      collectJsonLdText(item, descriptions, extras);
+    }
+    return;
+  }
+
+  const record = node as Record<string, unknown>;
+  if (typeof record.description === "string" && record.description.trim()) {
+    descriptions.push(decodeHtmlEntities(record.description).trim());
+  }
+  if (typeof record.applicationCategory === "string" && record.applicationCategory.trim()) {
+    extras.push(`Category: ${decodeHtmlEntities(record.applicationCategory).trim()}`);
+  }
+  if (typeof record.name === "string" && record.name.trim()) {
+    extras.push(decodeHtmlEntities(record.name).trim());
+  }
+  if (Array.isArray(record["@graph"])) {
+    collectJsonLdText(record["@graph"], descriptions, extras);
+  }
+}
+
+function extractJsonLdFallback(html: string): { description: string; extra: string } {
+  const descriptions: string[] = [];
+  const extras: string[] = [];
+  const jsonLdRegex =
+    /<script\b[^>]*\btype\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  let match: RegExpExecArray | null;
+
+  while ((match = jsonLdRegex.exec(html)) !== null) {
+    const raw = match[1]?.trim();
+    if (!raw) continue;
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      collectJsonLdText(parsed, descriptions, extras);
+    } catch {
+      // Ignore malformed JSON-LD blocks.
+    }
+  }
+
+  const uniqueDescriptions = Array.from(new Set(descriptions.filter((d) => d.length >= 10)));
+  const uniqueExtras = Array.from(new Set(extras.filter((e) => e.length >= 2)));
+  return {
+    description: uniqueDescriptions[0] || "",
+    extra: uniqueExtras.slice(0, 4).join(" · "),
+  };
+}
+
+function stripNonContentBlocks(raw: string): string {
+  return raw
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+    .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, " ")
+    .replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi, " ")
+    .replace(/<template\b[^>]*>[\s\S]*?<\/template>/gi, " ")
+    .replace(/<nav\b[^>]*>[\s\S]*?<\/nav>/gi, " ")
+    .replace(/<footer\b[^>]*>[\s\S]*?<\/footer>/gi, " ")
+    .replace(/<header\b[^>]*>[\s\S]*?<\/header>/gi, " ");
+}
+
+function extractBodyExcerpt(html: string, jsonLdExtra: string): string {
+  const cleaned = stripNonContentBlocks(html);
+
+  const mainMatch = /<main\b[^>]*>([\s\S]*?)<\/main>/i.exec(cleaned);
+  const articleMatch = /<article\b[^>]*>([\s\S]*?)<\/article>/i.exec(cleaned);
+  const bodyMatch = /<body\b[^>]*>([\s\S]*?)<\/body>/i.exec(cleaned);
+
+  const mainText = mainMatch ? stripTagsAndNormalize(mainMatch[1]) : "";
+  const articleText = articleMatch ? stripTagsAndNormalize(articleMatch[1]) : "";
+  const bodyText = bodyMatch ? stripTagsAndNormalize(bodyMatch[1]) : "";
+
+  let primary = "";
+  if (mainText.length >= 80) {
+    primary = mainText;
+  } else if (articleText.length >= 80) {
+    primary = articleText;
+  } else {
+    primary = bodyText || mainText || articleText;
+  }
+
+  const combined =
+    primary.length >= 40
+      ? primary
+      : [primary, jsonLdExtra].filter(Boolean).join(" — ");
+
+  return combined.slice(0, 1200).trim();
+}
+
 function extractMetadata(html: string, finalUrl: string) {
   const metaMap = new Map<string, string>();
   const metaTags = html.match(/<meta\b[^>]*>/gi) ?? [];
@@ -289,6 +379,8 @@ function extractMetadata(html: string, finalUrl: string) {
       metaMap.set(key, content);
     }
   }
+
+  const jsonLd = extractJsonLdFallback(html);
 
   const titleMatch = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html);
   const htmlTitle = titleMatch ? stripTagsAndNormalize(titleMatch[1]) : "";
@@ -304,6 +396,7 @@ function extractMetadata(html: string, finalUrl: string) {
     metaMap.get("og:description") ||
     metaMap.get("twitter:description") ||
     metaMap.get("description") ||
+    jsonLd.description ||
     "";
 
   const imageCandidate =
@@ -313,31 +406,52 @@ function extractMetadata(html: string, finalUrl: string) {
     metaMap.get("twitter:image:src") ||
     "";
 
-  // Extract up to 6 unique h1/h2 snippets (ignoring script/style blocks).
-  const cleanedHtml = html
+  // Extract up to 8 unique h1/h2/h3 snippets (ignoring script/style/svg blocks).
+  const headingSource = html
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
     .replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi, " ");
 
   const headings: string[] = [];
   const seenHeadings = new Set<string>();
-  const headingRegex = /<h[12]\b[^>]*>([\s\S]*?)<\/h[12]>/gi;
+  const headingRegex = /<h[123]\b[^>]*>([\s\S]*?)<\/h[123]>/gi;
   let headingMatch: RegExpExecArray | null;
 
-  while ((headingMatch = headingRegex.exec(cleanedHtml)) !== null) {
+  while ((headingMatch = headingRegex.exec(headingSource)) !== null) {
     const text = stripTagsAndNormalize(headingMatch[1]);
     if (text.length < 3 || text.length > 140) continue;
     const key = text.toLowerCase();
     if (seenHeadings.has(key)) continue;
     seenHeadings.add(key);
     headings.push(text);
-    if (headings.length >= 6) break;
+    if (headings.length >= 8) break;
   }
+
+  const bodyExcerpt = extractBodyExcerpt(html, jsonLd.extra);
+  const signalLength =
+    description.trim().length +
+    headings.join(" ").trim().length +
+    bodyExcerpt.trim().length;
+
+  const isSpaShell =
+    /<div\b[^>]*\bid\s*=\s*["'](?:root|app|__next|__nuxt|svelte)["'][^>]*>\s*<\/div>/i.test(
+      html
+    );
+
+  const limitedContext = signalLength < 120;
+  const contextNotice = limitedContext
+    ? isSpaShell
+      ? "This site renders in JavaScript (client-side SPA), so only its page title could be read. Paste its public GitHub repo URL, record a quick voice note, or add 1–2 sentences in Cleaned Idea so drafts stay accurate."
+      : "This page exposed almost no readable public text (only its title). Record a quick voice note, type 1–2 sentences in Cleaned Idea, or link its public GitHub repo so drafts stay accurate."
+    : undefined;
 
   return {
     title: title.slice(0, 180),
     description: description.slice(0, 400),
     headings,
+    bodyExcerpt,
+    limitedContext,
+    contextNotice,
     imageCandidate,
   };
 }
@@ -451,6 +565,9 @@ export async function fetchUrlContext(rawInput: string): Promise<UrlContext> {
     title: metadata.title,
     description: metadata.description,
     headings: metadata.headings,
+    bodyExcerpt: metadata.bodyExcerpt || undefined,
+    limitedContext: metadata.limitedContext,
+    contextNotice: metadata.contextNotice,
     previewImageDataUrl,
   };
 }
