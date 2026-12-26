@@ -13,6 +13,7 @@ import {
   Sparkles,
   Wand2,
 } from "lucide-react";
+import { QualityGrader } from "@/components/grader/QualityGrader";
 import { PlatformPreviews } from "@/components/studio/PlatformPreviews";
 import { StyleSampleInput } from "@/components/studio/StyleSampleInput";
 import { TweetThreadEditor } from "@/components/studio/TweetThreadEditor";
@@ -23,12 +24,17 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type {
+  InstagramDraft,
   InstagramSlide,
+  LinkedInDraft,
   MediaAttachment,
   PlatformDrafts,
   PlatformKey,
+  PrismGrade,
+  RedditDraft,
   UrlContext,
   VoiceProfile,
+  XDraft,
 } from "@/types/dispatched";
 
 const PLATFORM_TABS: Array<{
@@ -71,8 +77,10 @@ interface PromoStudioProps {
   activeVoiceProfileId: string | null;
   voiceProfiles: VoiceProfile[];
   drafts: PlatformDrafts | null;
+  grades: Partial<Record<PlatformKey, PrismGrade>>;
   authorLabel: string;
   onDraftsChange: (next: PlatformDrafts) => void;
+  onGradeChange: (platform: PlatformKey, grade: PrismGrade) => void;
   onSelectVoiceProfile: (profile: VoiceProfile | null) => void;
   onStyleSampleChange: (sample: string) => void;
   onSaveVoiceProfile: (name: string, sample: string) => void;
@@ -89,8 +97,10 @@ export function PromoStudio({
   activeVoiceProfileId,
   voiceProfiles,
   drafts,
+  grades,
   authorLabel,
   onDraftsChange,
+  onGradeChange,
   onSelectVoiceProfile,
   onStyleSampleChange,
   onSaveVoiceProfile,
@@ -670,7 +680,7 @@ export function PromoStudio({
               </CardContent>
             </Card>
 
-            <div className="lg:col-span-5">
+            <div className="space-y-5 lg:col-span-5">
               <PlatformPreviews
                 platform={activeTab}
                 x={drafts.x}
@@ -679,6 +689,25 @@ export function PromoStudio({
                 instagram={drafts.instagram}
                 authorLabel={authorLabel}
                 previewImageUrl={previewImageUrl}
+              />
+
+              <QualityGrader
+                platform={activeTab}
+                drafts={drafts}
+                grade={grades[activeTab] ?? null}
+                cleanedIdea={cleanedIdea}
+                urlContext={urlContext}
+                styleSample={styleSample}
+                onGradeChange={onGradeChange}
+                onApplyPlatformDraft={(
+                  targetPlatform: PlatformKey,
+                  nextDraft: XDraft | RedditDraft | LinkedInDraft | InstagramDraft
+                ) => {
+                  onDraftsChange({
+                    ...drafts,
+                    [targetPlatform]: nextDraft,
+                  });
+                }}
               />
             </div>
           </div>

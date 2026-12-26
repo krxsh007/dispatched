@@ -1,6 +1,6 @@
 "use client";
 
-import { AudioLines, Image as ImageIcon, Mic, PenLine } from "lucide-react";
+import { AudioLines, FolderClock, Image as ImageIcon, Mic, PenLine } from "lucide-react";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +12,8 @@ interface HeaderProps {
   hasCapture: boolean;
   hasDrafts: boolean;
   mediaCount: number;
+  historyCount: number;
+  onOpenHistory: () => void;
 }
 
 const STAGE_BG: Record<StudioStage, string> = {
@@ -37,6 +39,8 @@ export function Header({
   hasCapture,
   hasDrafts,
   mediaCount,
+  historyCount,
+  onOpenHistory,
 }: HeaderProps) {
   const isLightHeader = activeStage === "cards";
   const doneMap: Record<StudioStage, boolean> = {
@@ -109,7 +113,23 @@ export function Header({
           })}
         </nav>
 
-        <ThemeToggle />
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onOpenHistory}
+            aria-label="Open recent drafts"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border-2 border-[#2b140b] bg-[#fff7e8] px-3 text-xs font-bold text-[#2b140b] shadow-[2px_2px_0_#2b140b] transition-transform hover:-translate-y-0.5 cursor-pointer"
+          >
+            <FolderClock className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Drafts</span>
+            {historyCount > 0 && (
+              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#ffc83d] px-1 font-mono text-[10px] font-bold text-[#2b140b]">
+                {historyCount}
+              </span>
+            )}
+          </button>
+          <ThemeToggle />
+        </div>
       </div>
     </header>
   );

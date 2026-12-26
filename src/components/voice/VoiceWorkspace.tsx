@@ -12,6 +12,7 @@ import {
   Upload,
 } from "lucide-react";
 import { CardStudio } from "@/components/cards/CardStudio";
+import { DraftHistoryDrawer } from "@/components/layout/DraftHistoryDrawer";
 import { Header, type StudioStage } from "@/components/layout/Header";
 import { PromoStudio } from "@/components/studio/PromoStudio";
 import { AudioUploader } from "@/components/voice/AudioUploader";
@@ -29,11 +30,14 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   BUILT_IN_VOICE_PROFILES,
   createEmptySession,
+  deleteDraftFromHistory,
+  loadDraftHistory,
   loadDraftSession,
   loadVoiceProfiles,
   resetDraftSession,
   saveCustomVoiceProfiles,
   saveDraftSession,
+  upsertDraftInHistory,
 } from "@/lib/storage/drafts";
 import { cn } from "@/lib/utils";
 import type {
@@ -42,6 +46,8 @@ import type {
   DraftSession,
   MediaAttachment,
   PlatformDrafts,
+  PlatformKey,
+  PrismGrade,
   UrlContext,
   VoiceProfile,
 } from "@/types/dispatched";
@@ -119,6 +125,8 @@ export function VoiceWorkspace() {
   const [captureTab, setCaptureTab] = React.useState<"record" | "upload">("record");
 
   const [session, setSession] = React.useState<DraftSession>(() => createEmptySession());
+  const [history, setHistory] = React.useState<DraftSession[]>([]);
+  const [historyOpen, setHistoryOpen] = React.useState(false);
   const [voiceProfiles, setVoiceProfiles] = React.useState<VoiceProfile[]>(
     BUILT_IN_VOICE_PROFILES
   );
@@ -136,6 +144,7 @@ export function VoiceWorkspace() {
   React.useEffect(() => {
     const loaded = loadDraftSession();
     setSession(loaded);
+    setHistory(loadDraftHistory());
     setVoiceProfiles(loadVoiceProfiles());
     if (loaded.cleanedIdea || loaded.rawTranscript || loaded.drafts) {
       setSavedAt(loaded.updatedAt);
@@ -146,6 +155,8 @@ export function VoiceWorkspace() {
   React.useEffect(() => {
     if (!hydrated) return;
     saveDraftSession(session);
+    const updatedHistory = upsertDraftInHistory(session);
+    setHistory(updatedHistory);
     setSavedAt(new Date().toISOString());
   }, [hydrated, session]);
 
@@ -380,6 +391,35 @@ export function VoiceWorkspace() {
     }));
   };
 
+  const handleGradeChange = (platform: PlatformKey, grade: PrismGrade) => {
+    setSession((prev) => ({
+      ...prev,
+      grades: { ...(prev.grades ?? {}), [platform]: grade },
+      updatedAt: new Date().toISOString(),
+    }));
+  };
+
+  const handleNewDraft = () => {
+    const fresh = createEmptySession();
+    setSession(fresh);
+    setActiveStage("capture");
+    setError(null);
+  };
+
+  const handleSelectHistoryDraft = (draft: DraftSession) => {
+    setSession(draft);
+    setError(null);
+    setActiveStage(draft.drafts ? "studio" : "capture");
+  };
+
+  const handleDeleteHistoryDraft = (id: string) => {
+    const next = deleteDraftFromHistory(id);
+    setHistory(next);
+    if (session.id === id) {
+      setSession(createEmptySession());
+    }
+  };
+
   const handleSelectVoiceProfile = (profile: VoiceProfile | null) => {
     setSession((prev) => ({
       ...prev,
@@ -448,6 +488,18 @@ export function VoiceWorkspace() {
         hasCapture={canGenerate}
         hasDrafts={Boolean(session.drafts)}
         mediaCount={session.mediaAttachments.length}
+        historyCount={history.length}
+        onOpenHistory={() => setHistoryOpen(true)}
+      />
+
+      <DraftHistoryDrawer
+        open={historyOpen}
+        items={history}
+        activeId={session.id}
+        onClose={() => setHistoryOpen(false)}
+        onNewDraft={handleNewDraft}
+        onSelectDraft={handleSelectHistoryDraft}
+        onDeleteDraft={handleDeleteHistoryDraft}
       />
 
       {/* Bold Color-Blocked Stage Banner + Wavy Transition */}
@@ -717,8 +769,10 @@ export function VoiceWorkspace() {
             activeVoiceProfileId={session.activeVoiceProfileId}
             voiceProfiles={voiceProfiles}
             drafts={session.drafts}
+            grades={session.grades ?? {}}
             authorLabel={authorLabel}
             onDraftsChange={handleDraftsChange}
+            onGradeChange={handleGradeChange}
             onSelectVoiceProfile={handleSelectVoiceProfile}
             onStyleSampleChange={handleStyleSampleChange}
             onSaveVoiceProfile={handleSaveVoiceProfile}

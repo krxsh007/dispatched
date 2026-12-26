@@ -1,7 +1,9 @@
 import type { DraftSession, VoiceProfile } from "@/types/dispatched";
 
 const STORAGE_KEY = "dispatched:session:v1";
+const HISTORY_KEY = "dispatched:history:v1";
 const VOICE_PROFILES_KEY = "dispatched:voice-profiles:v1";
+const MAX_HISTORY_ITEMS = 10;
 
 export const BUILT_IN_VOICE_PROFILES: VoiceProfile[] = [
   {
@@ -29,7 +31,10 @@ export const BUILT_IN_VOICE_PROFILES: VoiceProfile[] = [
 
 export function createEmptySession(): DraftSession {
   return {
-    id: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : "default",
+    id:
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `draft-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     cleanedIdea: "",
     rawTranscript: "",
     lastDictate: null,
@@ -39,8 +44,40 @@ export function createEmptySession(): DraftSession {
     mediaAttachments: [],
     urlContext: null,
     drafts: null,
+    grades: {},
     updatedAt: new Date().toISOString(),
   };
+}
+
+function normalizeSession(raw: Partial<DraftSession>): DraftSession {
+  return {
+    ...createEmptySession(),
+    ...raw,
+    id: typeof raw.id === "string" && raw.id ? raw.id : createEmptySession().id,
+    cleanedIdea: typeof raw.cleanedIdea === "string" ? raw.cleanedIdea : "",
+    rawTranscript: typeof raw.rawTranscript === "string" ? raw.rawTranscript : "",
+    vocabularyTerms: Array.isArray(raw.vocabularyTerms)
+      ? raw.vocabularyTerms.filter((t): t is string => typeof t === "string")
+      : [],
+    styleSample: typeof raw.styleSample === "string" ? raw.styleSample : "",
+    activeVoiceProfileId:
+      typeof raw.activeVoiceProfileId === "string" ? raw.activeVoiceProfileId : null,
+    mediaAttachments: Array.isArray(raw.mediaAttachments) ? raw.mediaAttachments : [],
+    urlContext: raw.urlContext ?? null,
+    lastDictate: raw.lastDictate ?? null,
+    drafts: raw.drafts ?? null,
+    grades: raw.grades && typeof raw.grades === "object" ? raw.grades : {},
+  };
+}
+
+export function isSessionWorthArchiving(session: DraftSession): boolean {
+  return Boolean(
+    session.cleanedIdea.trim() ||
+      session.rawTranscript.trim() ||
+      session.urlContext ||
+      session.drafts ||
+      session.mediaAttachments.length > 0
+  );
 }
 
 export function loadDraftSession(): DraftSession {
@@ -51,26 +88,7 @@ export function loadDraftSession(): DraftSession {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return createEmptySession();
-
-    const parsed = JSON.parse(raw) as Partial<DraftSession>;
-    return {
-      ...createEmptySession(),
-      ...parsed,
-      cleanedIdea: typeof parsed.cleanedIdea === "string" ? parsed.cleanedIdea : "",
-      rawTranscript: typeof parsed.rawTranscript === "string" ? parsed.rawTranscript : "",
-      vocabularyTerms: Array.isArray(parsed.vocabularyTerms)
-        ? parsed.vocabularyTerms.filter((t): t is string => typeof t === "string")
-        : [],
-      styleSample: typeof parsed.styleSample === "string" ? parsed.styleSample : "",
-      activeVoiceProfileId:
-        typeof parsed.activeVoiceProfileId === "string"
-          ? parsed.activeVoiceProfileId
-          : null,
-      mediaAttachments: Array.isArray(parsed.mediaAttachments) ? parsed.mediaAttachments : [],
-      urlContext: parsed.urlContext ?? null,
-      lastDictate: parsed.lastDictate ?? null,
-      drafts: parsed.drafts ?? null,
-    };
+    return normalizeSession(JSON.parse(raw) as Partial<DraftSession>);
   } catch {
     return createEmptySession();
   }
@@ -101,6 +119,73 @@ export function resetDraftSession(): DraftSession {
     }
   }
   return empty;
+}
+
+function stripHeavyMedia(session: DraftSession): DraftSession {
+  return {
+    ...session,
+    mediaAttachments: session.mediaAttachments.map((m) => ({ ...m, dataUrl: "" })),
+    urlContext: session.urlContext
+      ? { ...session.urlContext, previewImageDataUrl: null }
+      : null,
+  };
+}
+
+export function loadDraftHistory(): DraftSession[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(HISTORY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((item): item is Partial<DraftSession> => Boolean(item) && typeof item === "object")
+      .map(normalizeSession)
+      .slice(0, MAX_HISTORY_ITEMS);
+  } catch {
+    return [];
+  }
+}
+
+export function upsertDraftInHistory(session: DraftSession): DraftSession[] {
+  if (typeof window === "undefined") return [];
+  if (!isSessionWorthArchiving(session)) return loadDraftHistory();
+
+  const existing = loadDraftHistory().filter((item) => item.id !== session.id);
+  const updated: DraftSession = {
+    ...session,
+    updatedAt: new Date().toISOString(),
+  };
+  const next = [updated, ...existing].slice(0, MAX_HISTORY_ITEMS);
+
+  try {
+    window.localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+  } catch {
+    // Retry after stripping heavy base64 images from archived entries so text/drafts always persist.
+    const compact = [
+      stripHeavyMedia(updated),
+      ...existing.map(stripHeavyMedia),
+    ].slice(0, MAX_HISTORY_ITEMS);
+    try {
+      window.localStorage.setItem(HISTORY_KEY, JSON.stringify(compact));
+      return compact;
+    } catch {
+      return existing;
+    }
+  }
+
+  return next;
+}
+
+export function deleteDraftFromHistory(id: string): DraftSession[] {
+  if (typeof window === "undefined") return [];
+  const next = loadDraftHistory().filter((item) => item.id !== id);
+  try {
+    window.localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage errors.
+  }
+  return next;
 }
 
 export function loadVoiceProfiles(): VoiceProfile[] {

@@ -1,0 +1,459 @@
+"use client";
+
+import * as React from "react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Loader2,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  Undo2,
+  X,
+} from "lucide-react";
+import { ScoreBar } from "@/components/grader/ScoreBar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { diffWords } from "@/lib/diff/words";
+import type {
+  InstagramDraft,
+  LinkedInDraft,
+  PlatformDrafts,
+  PlatformKey,
+  PrismGrade,
+  RedditDraft,
+  UrlContext,
+  XDraft,
+} from "@/types/dispatched";
+
+interface QualityGraderProps {
+  platform: PlatformKey;
+  drafts: PlatformDrafts;
+  grade: PrismGrade | null;
+  cleanedIdea: string;
+  urlContext: UrlContext | null;
+  styleSample: string;
+  onGradeChange: (platform: PlatformKey, grade: PrismGrade) => void;
+  onApplyPlatformDraft: (
+    platform: PlatformKey,
+    draft: XDraft | RedditDraft | LinkedInDraft | InstagramDraft
+  ) => void;
+}
+
+function serializePlatformDraft(platform: PlatformKey, drafts: PlatformDrafts): {
+  text: string;
+  lines: string[];
+} {
+  if (platform === "x") {
+    return {
+      text: drafts.x.thread.join("\n\n"),
+      lines: drafts.x.thread.slice(0, 5),
+    };
+  }
+  if (platform === "reddit") {
+    const paragraphs = drafts.reddit.body
+      .split(/\n{2,}/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    return {
+      text: `${drafts.reddit.title}\n\n${drafts.reddit.body}`,
+      lines: [drafts.reddit.title, ...paragraphs].slice(0, 5),
+    };
+  }
+  if (platform === "linkedin") {
+    const paragraphs = drafts.linkedin.post
+      .split(/\n{2,}/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    return {
+      text: drafts.linkedin.post,
+      lines: paragraphs.slice(0, 5),
+    };
+  }
+  return {
+    text: [
+      ...drafts.instagram.slides.map((s, i) => `Slide ${i + 1}: ${s.headline} — ${s.body}`),
+      `Caption: ${drafts.instagram.caption}`,
+    ].join("\n"),
+    lines: drafts.instagram.slides.map((s) => `${s.headline}: ${s.body}`).slice(0, 5),
+  };
+}
+
+function getCurrentPlatformDraft(
+  platform: PlatformKey,
+  drafts: PlatformDrafts
+): XDraft | RedditDraft | LinkedInDraft | InstagramDraft {
+  if (platform === "x") return drafts.x;
+  if (platform === "reddit") return drafts.reddit;
+  if (platform === "linkedin") return drafts.linkedin;
+  return drafts.instagram;
+}
+
+export function QualityGrader({
+  platform,
+  drafts,
+  grade,
+  cleanedIdea,
+  urlContext,
+  styleSample,
+  onGradeChange,
+  onApplyPlatformDraft,
+}: QualityGraderProps) {
+  const [isGrading, setIsGrading] = React.useState(false);
+  const [isTightening, setIsTightening] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  const [previousGrade, setPreviousGrade] = React.useState<PrismGrade | null>(null);
+  const [undoSnapshot, setUndoSnapshot] = React.useState<{
+    platform: PlatformKey;
+    draft: XDraft | RedditDraft | LinkedInDraft | InstagramDraft;
+    beforeText: string;
+    afterText: string;
+  } | null>(null);
+
+  // Reset transient diff when user switches platform tab.
+  React.useEffect(() => {
+    setPreviousGrade(null);
+    setUndoSnapshot(null);
+    setError(null);
+  }, [platform]);
+
+  const callGrade = async (targetDrafts: PlatformDrafts): Promise<PrismGrade> => {
+    const { text, lines } = serializePlatformDraft(platform, targetDrafts);
+    const response = await fetch("/api/grade", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        platform,
+        draftText: text,
+        lines,
+        cleanedIdea,
+        urlContext: urlContext
+          ? { ...urlContext, previewImageDataUrl: null }
+          : null,
+      }),
+    });
+
+    const payload = (await response.json().catch(() => null)) as
+      | PrismGrade
+      | { error?: string }
+      | null;
+
+    if (!response.ok) {
+      throw new Error(
+        payload && "error" in payload && typeof payload.error === "string"
+          ? payload.error
+          : `Grade failed (${response.status}).`
+      );
+    }
+
+    return payload as PrismGrade;
+  };
+
+  const handleGrade = async () => {
+    setError(null);
+    setIsGrading(true);
+    try {
+      const nextGrade = await callGrade(drafts);
+      onGradeChange(platform, nextGrade);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not grade draft.");
+    } finally {
+      setIsGrading(false);
+    }
+  };
+
+  const handleTighten = async () => {
+    setError(null);
+    setIsTightening(true);
+    try {
+      const currentObj = getCurrentPlatformDraft(platform, drafts);
+      const beforeText = serializePlatformDraft(platform, drafts).text;
+
+      const response = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "tighten",
+          platform,
+          currentDraft: currentObj,
+          flags: grade?.flags.map((f) => f.message) ?? [],
+          flaggedLines: grade?.lineIssues.map((l) => l.text) ?? [],
+          cleanedIdea,
+          urlContext: urlContext
+            ? { ...urlContext, previewImageDataUrl: null }
+            : null,
+          styleSample,
+        }),
+      });
+
+      const payload = (await response.json().catch(() => null)) as
+        | {
+            draft?: XDraft | RedditDraft | LinkedInDraft | InstagramDraft;
+            error?: string;
+          }
+        | null;
+
+      if (!response.ok || !payload?.draft) {
+        throw new Error(payload?.error || `Tighten failed (${response.status}).`);
+      }
+
+      const nextDraft = payload.draft;
+      const updatedAllDrafts: PlatformDrafts = {
+        ...drafts,
+        [platform]: nextDraft,
+      };
+      const afterText = serializePlatformDraft(platform, updatedAllDrafts).text;
+
+      setPreviousGrade(grade);
+      setUndoSnapshot({
+        platform,
+        draft: currentObj,
+        beforeText,
+        afterText,
+      });
+      onApplyPlatformDraft(platform, nextDraft);
+
+      // Auto re-grade to show real before → after score deltas.
+      const regraded = await callGrade(updatedAllDrafts);
+      onGradeChange(platform, regraded);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not tighten draft.");
+    } finally {
+      setIsTightening(false);
+    }
+  };
+
+  const handleUndo = () => {
+    if (!undoSnapshot) return;
+    onApplyPlatformDraft(undoSnapshot.platform, undoSnapshot.draft);
+    if (previousGrade) {
+      onGradeChange(undoSnapshot.platform, previousGrade);
+    }
+    setUndoSnapshot(null);
+    setPreviousGrade(null);
+  };
+
+  const diffTokens = React.useMemo(() => {
+    if (!undoSnapshot) return [];
+    return diffWords(undoSnapshot.beforeText, undoSnapshot.afterText);
+  }, [undoSnapshot]);
+
+  const issueCount = (grade?.flags.length ?? 0) + (grade?.lineIssues.length ?? 0);
+
+  return (
+    <Card>
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0">
+        <div className="flex items-center gap-2">
+          <CardTitle className="text-base">Pre-Post Check</CardTitle>
+          <Badge variant="lime" className="font-mono text-[10px]">
+            Sarvam Prism
+          </Badge>
+        </div>
+
+        <Button
+          size="sm"
+          variant={grade ? "outline" : "emerald"}
+          onClick={() => void handleGrade()}
+          disabled={isGrading || isTightening}
+        >
+          {isGrading ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : grade ? (
+            <RefreshCw className="h-3.5 w-3.5" />
+          ) : (
+            <ShieldCheck className="h-3.5 w-3.5" />
+          )}
+          <span>{isGrading ? "Checking..." : grade ? "Re-check" : "Check draft"}</span>
+        </Button>
+      </CardHeader>
+
+      <CardContent className="space-y-4">
+        {error && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-xl border-2 border-[#2b140b] bg-[#ff3b7f] px-3 py-2 text-xs font-bold text-white"
+          >
+            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {!grade && !isGrading && (
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Run Sarvam Prism to score hook strength, generic buzzword risk, promo tone,
+            topic focus, and whether every claim is grounded in your voice note or repo.
+          </p>
+        )}
+
+        {isGrading && !grade && (
+          <div className="space-y-3">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="h-7 animate-pulse rounded-lg bg-muted" />
+            ))}
+          </div>
+        )}
+
+        {grade && (
+          <>
+            <div className="space-y-3">
+              <ScoreBar
+                label="Hook Strength"
+                value={grade.hookStrength}
+                previousValue={previousGrade?.hookStrength}
+                direction="higher"
+              />
+              <ScoreBar
+                label="Grounded in Source"
+                value={grade.groundedInSource}
+                previousValue={previousGrade?.groundedInSource}
+                direction="higher"
+              />
+              <ScoreBar
+                label="Topic Alignment"
+                value={grade.topicAlignment}
+                previousValue={previousGrade?.topicAlignment}
+                direction="higher"
+              />
+              <ScoreBar
+                label="Generic / Cliché Risk"
+                value={grade.genericRisk}
+                previousValue={previousGrade?.genericRisk}
+                direction="lower"
+              />
+              <ScoreBar
+                label={platform === "reddit" ? "Reddit Promo Risk" : "Promo Tone Risk"}
+                value={grade.selfPromoRisk}
+                previousValue={previousGrade?.selfPromoRisk}
+                direction="lower"
+              />
+            </div>
+
+            {issueCount === 0 ? (
+              <div className="flex items-center gap-2 rounded-2xl border-2 border-[#2b140b] bg-[#c8f135] px-3.5 py-2.5 text-xs font-bold text-[#2b140b]">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>Clean draft — grounded, specific, and ready to post.</span>
+              </div>
+            ) : (
+              <div className="space-y-3 border-t-2 border-[var(--border-soft)] pt-3.5">
+                {grade.flags.length > 0 && (
+                  <ul className="space-y-1.5">
+                    {grade.flags.map((flag) => (
+                      <li
+                        key={flag.id}
+                        className="flex items-start gap-2 rounded-xl border-2 border-[#2b140b]/15 bg-[#fff7e8] px-3 py-2 text-xs font-semibold text-[#2b140b] dark:bg-[#23110b] dark:text-[#fff7e8]"
+                      >
+                        <span
+                          className="mt-1 h-2 w-2 shrink-0 rounded-full"
+                          style={{
+                            backgroundColor:
+                              flag.severity === "risk" ? "#ff3b7f" : "#ffc83d",
+                          }}
+                        />
+                        <span>{flag.message}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {grade.lineIssues.length > 0 && (
+                  <div className="space-y-1.5">
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#ff3b7f]">
+                      Red-pen highlights
+                    </p>
+                    {grade.lineIssues.slice(0, 3).map((issue) => (
+                      <div
+                        key={issue.index}
+                        className="rounded-xl border-2 border-[#ff3b7f] bg-[#ff3b7f]/10 px-3 py-2 text-xs text-foreground"
+                      >
+                        <span className="mb-1 inline-block rounded-full bg-[#ff3b7f] px-2 py-0.5 font-mono text-[10px] font-bold text-white">
+                          Flagged · {Math.round(issue.risk * 100)}%
+                        </span>
+                        <p className="line-clamp-3 font-medium underline decoration-[#ff3b7f] decoration-wavy underline-offset-4">
+                          {issue.text}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <Button
+                  className="w-full"
+                  variant="coral"
+                  onClick={() => void handleTighten()}
+                  disabled={isTightening || isGrading}
+                >
+                  {isTightening ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-4 w-4" />
+                  )}
+                  <span>
+                    {isTightening
+                      ? "Tightening & re-checking..."
+                      : "Tighten Flagged Issues"}
+                  </span>
+                </Button>
+              </div>
+            )}
+
+            {/* Word-Level Diff + Undo */}
+            {undoSnapshot && (
+              <div className="space-y-2 rounded-2xl border-2 border-[#2b140b] bg-[#fff7e8] p-3 text-[#2b140b] dark:bg-[#23110b] dark:text-[#fff7e8] dark:border-[#ffc83d]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider">
+                    What changed
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <Button size="sm" variant="outline" onClick={handleUndo} className="h-7 px-2.5 text-[11px]">
+                      <Undo2 className="h-3 w-3" />
+                      Undo
+                    </Button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUndoSnapshot(null);
+                        setPreviousGrade(null);
+                      }}
+                      aria-label="Dismiss diff"
+                      className="rounded-full p-1 hover:bg-muted cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <p className="max-h-40 overflow-y-auto whitespace-pre-wrap text-[11px] leading-relaxed">
+                  {diffTokens.map((token, idx) => {
+                    if (token.type === "removed") {
+                      return (
+                        <del
+                          key={idx}
+                          className="rounded bg-[#ff3b7f]/25 px-0.5 text-[#9f1239] dark:text-[#ff9ab8]"
+                        >
+                          {token.text}
+                        </del>
+                      );
+                    }
+                    if (token.type === "added") {
+                      return (
+                        <ins
+                          key={idx}
+                          className="rounded bg-[#c8f135]/70 px-0.5 font-semibold text-[#2b140b] no-underline"
+                        >
+                          {token.text}
+                        </ins>
+                      );
+                    }
+                    return <span key={idx}>{token.text}</span>;
+                  })}
+                </p>
+              </div>
+            )}
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
