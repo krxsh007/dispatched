@@ -1,10 +1,10 @@
 "use client";
 
-import { AudioLines, FolderClock, Image as ImageIcon, Mic, PenLine } from "lucide-react";
+import { AudioLines, Clock, FolderClock, Image as ImageIcon, Mic, PenLine } from "lucide-react";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { cn } from "@/lib/utils";
 
-export type StudioStage = "capture" | "studio" | "cards";
+export type StudioStage = "capture" | "studio" | "cards" | "timing";
 
 interface HeaderProps {
   activeStage: StudioStage;
@@ -12,6 +12,7 @@ interface HeaderProps {
   hasCapture: boolean;
   hasDrafts: boolean;
   mediaCount: number;
+  analyticsCount: number;
   historyCount: number;
   onOpenHistory: () => void;
 }
@@ -20,6 +21,7 @@ const STAGE_BG: Record<StudioStage, string> = {
   capture: "#5b2414",
   studio: "#0b6b3a",
   cards: "#ffc83d",
+  timing: "#2748ff",
 };
 
 const STAGES: Array<{
@@ -31,6 +33,7 @@ const STAGES: Array<{
   { key: "capture", step: "1", label: "Capture", icon: Mic },
   { key: "studio", step: "2", label: "Studio", icon: PenLine },
   { key: "cards", step: "3", label: "Cards", icon: ImageIcon },
+  { key: "timing", step: "4", label: "Timing", icon: Clock },
 ];
 
 export function Header({
@@ -39,6 +42,7 @@ export function Header({
   hasCapture,
   hasDrafts,
   mediaCount,
+  analyticsCount,
   historyCount,
   onOpenHistory,
 }: HeaderProps) {
@@ -47,6 +51,7 @@ export function Header({
     capture: hasCapture,
     studio: hasDrafts,
     cards: mediaCount > 0 || hasDrafts,
+    timing: analyticsCount > 0,
   };
 
   return (
@@ -54,18 +59,18 @@ export function Header({
       className="sticky top-0 z-30 transition-colors duration-200"
       style={{ backgroundColor: STAGE_BG[activeStage] }}
     >
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
         <button
           type="button"
           onClick={() => onStageChange("capture")}
-          className="flex items-center gap-2.5 cursor-pointer"
+          className="flex items-center gap-2 cursor-pointer"
         >
           <div className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#2b140b] bg-[#c8f135] text-[#2b140b] shadow-[2px_2px_0_#2b140b]">
             <AudioLines className="h-4 w-4" />
           </div>
           <span
             className={cn(
-              "font-display text-2xl uppercase tracking-wide leading-none",
+              "hidden font-display text-2xl uppercase tracking-wide leading-none md:inline",
               isLightHeader ? "text-[#2b140b]" : "text-[#ffc83d]"
             )}
           >
@@ -73,7 +78,7 @@ export function Header({
           </span>
         </button>
 
-        {/* Chunky Poster Pill Stepper */}
+        {/* 4-Stage Chunky Poster Pill Stepper */}
         <nav
           aria-label="Studio stages"
           className="flex items-center gap-1 rounded-full border-2 border-[#2b140b] bg-[#fff7e8] p-1 shadow-[3px_3px_0_#2b140b]"
@@ -87,17 +92,19 @@ export function Header({
                 type="button"
                 onClick={() => onStageChange(key)}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-extrabold uppercase tracking-wide transition-all cursor-pointer sm:px-4",
+                  "flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11px] font-extrabold uppercase tracking-wide transition-all cursor-pointer sm:px-3.5",
                   active
                     ? key === "capture"
                       ? "bg-[#ffc83d] text-[#2b140b]"
                       : key === "studio"
                         ? "bg-[#0b6b3a] text-[#fff7e8]"
-                        : "bg-[#ff3b7f] text-white"
+                        : key === "cards"
+                          ? "bg-[#ff3b7f] text-white"
+                          : "bg-[#2748ff] text-white"
                     : "text-[#5b2414] hover:bg-[#fcefd2]"
                 )}
               >
-                <span className="hidden font-mono text-[10px] opacity-80 sm:inline">
+                <span className="hidden font-mono text-[10px] opacity-80 lg:inline">
                   0{step}
                 </span>
                 <Icon className="h-3.5 w-3.5 sm:hidden" />

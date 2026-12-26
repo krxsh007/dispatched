@@ -11,6 +11,7 @@ import {
   Sparkles,
   Upload,
 } from "lucide-react";
+import { AnalyticsWorkspace } from "@/components/analytics/AnalyticsWorkspace";
 import { CardStudio } from "@/components/cards/CardStudio";
 import { DraftHistoryDrawer } from "@/components/layout/DraftHistoryDrawer";
 import { Header, type StudioStage } from "@/components/layout/Header";
@@ -27,20 +28,25 @@ import { VoiceRecorder } from "@/components/voice/VoiceRecorder";
 import { SparkleStar, StarburstBadge, WavyDivider } from "@/components/ui/accents";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { extractTopPerformingTopics } from "@/lib/analytics/heatmap";
+import { SUPPORTED_LANGUAGES } from "@/lib/sarvam/languages";
 import {
   BUILT_IN_VOICE_PROFILES,
   createEmptySession,
   deleteDraftFromHistory,
+  loadAnalyticsPosts,
   loadDraftHistory,
   loadDraftSession,
   loadVoiceProfiles,
   resetDraftSession,
+  saveAnalyticsPosts,
   saveCustomVoiceProfiles,
   saveDraftSession,
   upsertDraftInHistory,
 } from "@/lib/storage/drafts";
 import { cn } from "@/lib/utils";
 import type {
+  AnalyticsPost,
   DictateMode,
   DictateResult,
   DraftSession,
@@ -107,16 +113,30 @@ const BANNER_CONFIG: Record<
     stickerFg: "#fff7e8",
     starColor: "#ff3b7f",
   },
+  timing: {
+    bg: "#2748ff",
+    titleColor: "#c8f135",
+    subtitleColor: "#eef2ff",
+    headline: "Post when people listen.",
+    subtitle: "Reddit JSON, CSV exports, Document AI screenshot parsing & .ics peak reminders.",
+    sticker: "Document AI + .ICS",
+    stickerBg: "#ffc83d",
+    stickerFg: "#2b140b",
+    starColor: "#ff3b7f",
+  },
 };
 
 const MARQUEE_ITEMS = [
   "Dispatched",
   "Voice to Distribution",
   "Sarvam Dictate",
+  "Saaras v4",
   "Sarvam 105B",
-  "GitHub Codebase Analysis",
-  "Platform-Native Copy",
-  "No Login Required",
+  "Mayura Translate",
+  "Bulbul v3",
+  "Sarvam Prism",
+  "Document AI",
+  "10 Indian Languages",
 ];
 
 export function VoiceWorkspace() {
@@ -125,6 +145,7 @@ export function VoiceWorkspace() {
   const [captureTab, setCaptureTab] = React.useState<"record" | "upload">("record");
 
   const [session, setSession] = React.useState<DraftSession>(() => createEmptySession());
+  const [analyticsPosts, setAnalyticsPosts] = React.useState<AnalyticsPost[]>([]);
   const [history, setHistory] = React.useState<DraftSession[]>([]);
   const [historyOpen, setHistoryOpen] = React.useState(false);
   const [voiceProfiles, setVoiceProfiles] = React.useState<VoiceProfile[]>(
@@ -132,6 +153,8 @@ export function VoiceWorkspace() {
   );
   const [authorLabel, setAuthorLabel] = React.useState("Dispatched");
   const [hydrated, setHydrated] = React.useState(false);
+  const [voiceEngine, setVoiceEngine] = React.useState<"dictate" | "saaras">("dictate");
+  const [voiceLang, setVoiceLang] = React.useState("auto");
   const [mode, setMode] = React.useState<DictateMode>("transcribe");
 
   const [isProcessing, setIsProcessing] = React.useState(false);
@@ -144,6 +167,7 @@ export function VoiceWorkspace() {
   React.useEffect(() => {
     const loaded = loadDraftSession();
     setSession(loaded);
+    setAnalyticsPosts(loadAnalyticsPosts());
     setHistory(loadDraftHistory());
     setVoiceProfiles(loadVoiceProfiles());
     if (loaded.cleanedIdea || loaded.rawTranscript || loaded.drafts) {
@@ -151,6 +175,16 @@ export function VoiceWorkspace() {
     }
     setHydrated(true);
   }, []);
+
+  React.useEffect(() => {
+    if (!hydrated) return;
+    saveAnalyticsPosts(analyticsPosts);
+  }, [hydrated, analyticsPosts]);
+
+  const topHistoricalTopics = React.useMemo(
+    () => extractTopPerformingTopics(analyticsPosts, 6),
+    [analyticsPosts]
+  );
 
   React.useEffect(() => {
     if (!hydrated) return;
@@ -208,13 +242,16 @@ export function VoiceWorkspace() {
       try {
         const formData = new FormData();
         formData.append("file", file, file.name);
-        formData.append("language_code", "auto");
-        formData.append("mode", mode);
+        formData.append("language_code", voiceLang);
+        if (voiceEngine === "dictate") {
+          formData.append("mode", mode);
+        }
         if (session.vocabularyTerms.length > 0) {
           formData.append("vocabulary", JSON.stringify(session.vocabularyTerms));
         }
 
-        const response = await fetch("/api/dictate", {
+        const endpoint = voiceEngine === "saaras" ? "/api/saaras" : "/api/dictate";
+        const response = await fetch(endpoint, {
           method: "POST",
           body: formData,
         });
@@ -250,8 +287,33 @@ export function VoiceWorkspace() {
         setIsProcessing(false);
       }
     },
-    [mode, session.vocabularyTerms]
+    [mode, voiceEngine, voiceLang, session.vocabularyTerms]
   );
+
+  const handleTeachVocabulary = (misheard: string, correct: string) => {
+    const entry = `${correct} = ${misheard}`;
+    setSession((prev) => {
+      const exists = prev.vocabularyTerms.some(
+        (t) => t.toLowerCase() === entry.toLowerCase()
+      );
+      if (exists) return prev;
+      return {
+        ...prev,
+        vocabularyTerms: [...prev.vocabularyTerms, entry].slice(0, 50),
+        updatedAt: new Date().toISOString(),
+      };
+    });
+  };
+
+  const handleReplacePosts = (next: AnalyticsPost[]) => setAnalyticsPosts(next);
+  const handleMergePosts = (incoming: AnalyticsPost[]) => {
+    setAnalyticsPosts((prev) => {
+      const seen = new Set(prev.map((p) => p.id));
+      const unique = incoming.filter((p) => !seen.has(p.id));
+      return [...unique, ...prev].slice(0, 300);
+    });
+  };
+  const handleClearPosts = () => setAnalyticsPosts([]);
 
   const handleBreakdownRepo = async () => {
     if (!session.urlContext?.repoBreakdown) return;
@@ -488,6 +550,7 @@ export function VoiceWorkspace() {
         hasCapture={canGenerate}
         hasDrafts={Boolean(session.drafts)}
         mediaCount={session.mediaAttachments.length}
+        analyticsCount={analyticsPosts.length}
         historyCount={history.length}
         onOpenHistory={() => setHistoryOpen(true)}
       />
@@ -652,9 +715,9 @@ export function VoiceWorkspace() {
                             key={opt.value}
                             type="button"
                             onClick={() => setMode(opt.value)}
-                            disabled={isProcessing}
+                            disabled={isProcessing || voiceEngine === "saaras"}
                             className={cn(
-                              "rounded-full px-2.5 py-1 text-[10px] font-bold transition-colors cursor-pointer",
+                              "rounded-full px-2.5 py-1 text-[10px] font-bold transition-colors cursor-pointer disabled:opacity-40",
                               mode === opt.value
                                 ? "bg-[#c8f135] text-[#2b140b] border border-[#2b140b]"
                                 : "text-muted-foreground hover:text-foreground border border-transparent"
@@ -664,6 +727,50 @@ export function VoiceWorkspace() {
                           </button>
                         ))}
                       </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[var(--border-soft)] bg-muted/30 px-2.5 py-1.5">
+                      <div className="inline-flex gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setVoiceEngine("dictate")}
+                          className={cn(
+                            "rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase cursor-pointer",
+                            voiceEngine === "dictate"
+                              ? "bg-[#ff4d2e] text-white"
+                              : "text-muted-foreground hover:text-foreground"
+                          )}
+                        >
+                          Dictate
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setVoiceEngine("saaras")}
+                          title="Speak in an Indian language and translate straight to English"
+                          className={cn(
+                            "rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase cursor-pointer",
+                            voiceEngine === "saaras"
+                              ? "bg-[#0b6b3a] text-[#fff7e8]"
+                              : "text-muted-foreground hover:text-foreground"
+                          )}
+                        >
+                          Saaras → EN
+                        </button>
+                      </div>
+
+                      <select
+                        aria-label="Spoken language"
+                        value={voiceLang}
+                        onChange={(e) => setVoiceLang(e.target.value)}
+                        className="rounded-full border border-[var(--border-soft)] bg-card px-2 py-0.5 text-[11px] font-bold text-foreground focus:outline-none cursor-pointer"
+                      >
+                        <option value="auto">Auto-detect</option>
+                        {SUPPORTED_LANGUAGES.map((lang) => (
+                          <option key={lang.code} value={lang.code}>
+                            {lang.label}
+                          </option>
+                        ))}
+                      </select>
                     </div>
 
                     {captureTab === "record" ? (
@@ -720,6 +827,7 @@ export function VoiceWorkspace() {
                 onChange={handleIdeaChange}
                 onClear={handleClear}
                 onJumpToSource={(tab) => setSourceTab(tab)}
+                onTeachVocabulary={handleTeachVocabulary}
                 footer={
                   <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
                     {session.drafts && (
@@ -770,6 +878,7 @@ export function VoiceWorkspace() {
             voiceProfiles={voiceProfiles}
             drafts={session.drafts}
             grades={session.grades ?? {}}
+            historicalTopTopics={topHistoricalTopics}
             authorLabel={authorLabel}
             onDraftsChange={handleDraftsChange}
             onGradeChange={handleGradeChange}
@@ -792,6 +901,19 @@ export function VoiceWorkspace() {
             authorLabel={authorLabel}
             onAuthorLabelChange={setAuthorLabel}
             onBack={() => setActiveStage("studio")}
+            onNext={() => setActiveStage("timing")}
+          />
+        )}
+
+        {/* STAGE 4: TIMING ENGINE */}
+        {activeStage === "timing" && (
+          <AnalyticsWorkspace
+            posts={analyticsPosts}
+            drafts={session.drafts}
+            onReplacePosts={handleReplacePosts}
+            onMergePosts={handleMergePosts}
+            onClearPosts={handleClearPosts}
+            onBack={() => setActiveStage("cards")}
           />
         )}
       </main>

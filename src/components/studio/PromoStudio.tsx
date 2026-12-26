@@ -7,11 +7,15 @@ import {
   ArrowRight,
   Check,
   Copy,
+  Download,
   ExternalLink,
+  Languages,
   Loader2,
   RefreshCw,
   Sparkles,
+  Volume2,
   Wand2,
+  X,
 } from "lucide-react";
 import { QualityGrader } from "@/components/grader/QualityGrader";
 import { PlatformPreviews } from "@/components/studio/PlatformPreviews";
@@ -22,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { INDIAN_LANGUAGES, getLanguageLabel } from "@/lib/sarvam/languages";
 import { cn } from "@/lib/utils";
 import type {
   InstagramDraft,
@@ -32,6 +37,7 @@ import type {
   PlatformKey,
   PrismGrade,
   RedditDraft,
+  TranslationResult,
   UrlContext,
   VoiceProfile,
   XDraft,
@@ -78,6 +84,7 @@ interface PromoStudioProps {
   voiceProfiles: VoiceProfile[];
   drafts: PlatformDrafts | null;
   grades: Partial<Record<PlatformKey, PrismGrade>>;
+  historicalTopTopics: string[];
   authorLabel: string;
   onDraftsChange: (next: PlatformDrafts) => void;
   onGradeChange: (platform: PlatformKey, grade: PrismGrade) => void;
@@ -98,6 +105,7 @@ export function PromoStudio({
   voiceProfiles,
   drafts,
   grades,
+  historicalTopTopics,
   authorLabel,
   onDraftsChange,
   onGradeChange,
@@ -119,6 +127,22 @@ export function PromoStudio({
   });
   const [error, setError] = React.useState<string | null>(null);
   const [copiedKey, setCopiedKey] = React.useState<string | null>(null);
+
+  // Mayura / Sarvam Translate state
+  const [targetLang, setTargetLang] = React.useState("hi-IN");
+  const [isTranslating, setIsTranslating] = React.useState(false);
+  const [translation, setTranslation] = React.useState<TranslationResult | null>(null);
+
+  // Bulbul v3 TTS audio ear-test state
+  const [isSynthesizing, setIsSynthesizing] = React.useState(false);
+  const [audioDataUrl, setAudioDataUrl] = React.useState<string | null>(null);
+  const [audioMeta, setAudioMeta] = React.useState<{ lang: string; speaker: string } | null>(null);
+
+  React.useEffect(() => {
+    setTranslation(null);
+    setAudioDataUrl(null);
+    setAudioMeta(null);
+  }, [activeTab]);
 
   const hasIdea = cleanedIdea.trim().length > 0;
   const hasUrl = Boolean(urlContext);
@@ -343,6 +367,71 @@ export function PromoStudio({
     window.open("https://www.instagram.com/", "_blank", "noopener,noreferrer");
   };
 
+  const handleTranslate = async (langCode: string) => {
+    const sourceText = getActiveCopyText();
+    if (!sourceText.trim()) return;
+    setError(null);
+    setTargetLang(langCode);
+    setIsTranslating(true);
+    try {
+      const response = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: sourceText,
+          targetLanguageCode: langCode,
+          sourceLanguageCode: "en-IN",
+        }),
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | TranslationResult
+        | { error?: string }
+        | null;
+      if (!response.ok || !payload || !("translatedText" in payload)) {
+        throw new Error(
+          payload && "error" in payload && payload.error
+            ? payload.error
+            : `Translation failed (${response.status}).`
+        );
+      }
+      setTranslation(payload);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not translate draft.");
+    } finally {
+      setIsTranslating(false);
+    }
+  };
+
+  const handleListen = async (textOverride?: string, langOverride?: string) => {
+    const spoken = (textOverride ?? getActiveCopyText()).trim();
+    if (!spoken) return;
+    const langCode = langOverride ?? "en-IN";
+    setError(null);
+    setIsSynthesizing(true);
+    try {
+      const response = await fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: spoken.slice(0, 2200),
+          languageCode: langCode,
+        }),
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | { audioBase64?: string; mimeType?: string; speaker?: string; error?: string }
+        | null;
+      if (!response.ok || !payload?.audioBase64) {
+        throw new Error(payload?.error || `Audio synthesis failed (${response.status}).`);
+      }
+      setAudioDataUrl(`data:${payload.mimeType || "audio/wav"};base64,${payload.audioBase64}`);
+      setAudioMeta({ lang: getLanguageLabel(langCode), speaker: payload.speaker || "shubh" });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not generate audio preview.");
+    } finally {
+      setIsSynthesizing(false);
+    }
+  };
+
   const updateSlide = (idx: number, patch: Partial<InstagramSlide>) => {
     if (!drafts) return;
     const nextSlides = drafts.instagram.slides.map((s, i) =>
@@ -498,6 +587,45 @@ export function PromoStudio({
               <Button
                 size="sm"
                 variant="outline"
+                onClick={() => void handleListen()}
+                disabled={isSynthesizing}
+                title="Hear your draft read aloud with Bulbul v3"
+              >
+                {isSynthesizing ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Volume2 className="h-3.5 w-3.5 text-[#0b6b3a]" />
+                )}
+                <span>Listen</span>
+              </Button>
+
+              <div className="inline-flex items-center gap-1 rounded-full border-2 border-[var(--border)] bg-card px-2 py-0.5 shadow-[2px_2px_0_var(--shadow-ink)]">
+                <Languages className="h-3.5 w-3.5 text-[#2748ff]" />
+                <select
+                  aria-label="Translate draft to Indian language"
+                  value={targetLang}
+                  onChange={(e) => setTargetLang(e.target.value)}
+                  className="bg-transparent text-[11px] font-bold text-foreground focus:outline-none cursor-pointer"
+                >
+                  {INDIAN_LANGUAGES.map((lang) => (
+                    <option key={lang.code} value={lang.code} className="bg-card text-foreground">
+                      {lang.label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => void handleTranslate(targetLang)}
+                  disabled={isTranslating}
+                  className="rounded-full bg-[#2748ff] px-2.5 py-1 text-[10px] font-extrabold uppercase text-white cursor-pointer disabled:opacity-50"
+                >
+                  {isTranslating ? "..." : "Go"}
+                </button>
+              </div>
+
+              <Button
+                size="sm"
+                variant="outline"
                 onClick={() => void copyText("active", getActiveCopyText())}
               >
                 {copiedKey === "active" ? (
@@ -523,6 +651,87 @@ export function PromoStudio({
               </Button>
             </div>
           </div>
+
+          {/* Bulbul v3 Audio Ear-Test Player */}
+          {audioDataUrl && (
+            <div className="pop-card flex flex-wrap items-center gap-3 rounded-2xl bg-[#fcefd2] px-4 py-3 dark:bg-[#23110b]">
+              <Badge variant="emerald" className="font-mono text-[10px]">
+                Bulbul v3 · {audioMeta?.lang}
+              </Badge>
+              <audio controls src={audioDataUrl} className="h-9 flex-1 min-w-[200px]" />
+              <a
+                href={audioDataUrl}
+                download={`dispatched-${activeTab}.wav`}
+                className="inline-flex h-8 items-center gap-1 rounded-full border-2 border-[#2b140b] bg-card px-3 text-[11px] font-bold text-foreground"
+              >
+                <Download className="h-3 w-3" />
+                <span>.wav</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => setAudioDataUrl(null)}
+                aria-label="Close audio player"
+                className="rounded-full p-1 hover:bg-muted cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+
+          {/* Mayura / Sarvam Translate Output Card */}
+          {translation && (
+            <div className="pop-card space-y-2.5 rounded-2xl bg-card p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Badge variant="cobalt" className="font-mono text-[10px]">
+                    {translation.model}
+                  </Badge>
+                  <span className="text-xs font-bold text-foreground">
+                    {getLanguageLabel(translation.targetLanguageCode)} translation
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      void handleListen(
+                        translation.translatedText,
+                        translation.targetLanguageCode
+                      )
+                    }
+                    disabled={isSynthesizing}
+                  >
+                    <Volume2 className="h-3.5 w-3.5" />
+                    <span>Listen</span>
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void copyText("translated", translation.translatedText)}
+                  >
+                    {copiedKey === "translated" ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-500" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                    <span>{copiedKey === "translated" ? "Copied" : "Copy"}</span>
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => setTranslation(null)}
+                    aria-label="Dismiss translation"
+                    className="rounded-full p-1 hover:bg-muted cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+              <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
+                {translation.translatedText}
+              </p>
+            </div>
+          )}
 
           {/* Alternate Hooks Strip */}
           {activeHooks.length > 0 && (
@@ -712,6 +921,7 @@ export function PromoStudio({
                 cleanedIdea={cleanedIdea}
                 urlContext={urlContext}
                 styleSample={styleSample}
+                historicalTopTopics={historicalTopTopics}
                 onGradeChange={onGradeChange}
                 onApplyPlatformDraft={(
                   targetPlatform: PlatformKey,

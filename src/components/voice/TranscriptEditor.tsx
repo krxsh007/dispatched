@@ -10,6 +10,7 @@ import {
   GitBranch,
   Globe,
   Image as ImageIcon,
+  SpellCheck,
   Trash2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +22,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { DictateResult, MediaAttachment, UrlContext } from "@/types/dispatched";
 
@@ -34,6 +36,7 @@ interface TranscriptEditorProps {
   onChange: (value: string) => void;
   onClear: () => void;
   onJumpToSource: (tab: "repo" | "screenshots") => void;
+  onTeachVocabulary?: (misheard: string, correct: string) => void;
   footer?: React.ReactNode;
 }
 
@@ -47,10 +50,33 @@ export function TranscriptEditor({
   onChange,
   onClear,
   onJumpToSource,
+  onTeachVocabulary,
   footer,
 }: TranscriptEditorProps) {
   const [copied, setCopied] = React.useState(false);
   const [showRaw, setShowRaw] = React.useState(false);
+  const [showFixBar, setShowFixBar] = React.useState(false);
+  const [misheardWord, setMisheardWord] = React.useState("");
+  const [correctWord, setCorrectWord] = React.useState("");
+  const [fixNotice, setFixNotice] = React.useState<string | null>(null);
+
+  const handleApplyWordFix = (e: React.FormEvent) => {
+    e.preventDefault();
+    const wrong = misheardWord.trim();
+    const right = correctWord.trim();
+    if (!wrong || !right) return;
+    const escaped = wrong.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const regex = new RegExp(`\\b${escaped}\\b`, "gi");
+    const updated = cleanedIdea.replace(regex, right);
+    if (updated !== cleanedIdea) {
+      onChange(updated);
+    }
+    onTeachVocabulary?.(wrong, right);
+    setFixNotice(`Saved "${right} = ${wrong}" for Dictate.`);
+    setMisheardWord("");
+    setCorrectWord("");
+    window.setTimeout(() => setFixNotice(null), 2600);
+  };
 
   const trimmed = cleanedIdea.trim();
   const wordCount = trimmed ? trimmed.split(/\s+/).length : 0;
@@ -171,23 +197,70 @@ export function TranscriptEditor({
         />
 
         {rawTranscript && (
-          <div className="rounded-lg border border-border bg-muted/25">
-            <button
-              type="button"
-              onClick={() => setShowRaw((prev) => !prev)}
-              className="flex w-full items-center justify-between px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer"
-            >
-              <span>Compare raw transcript</span>
-              {showRaw ? (
-                <ChevronUp className="h-3.5 w-3.5" />
-              ) : (
-                <ChevronDown className="h-3.5 w-3.5" />
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowRaw((prev) => !prev)}
+                className="inline-flex items-center gap-1 rounded-full border-2 border-[var(--border-soft)] bg-muted/40 px-3 py-1 text-[11px] font-bold text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                <span>Compare raw transcript</span>
+                {showRaw ? (
+                  <ChevronUp className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                )}
+              </button>
+              {onTeachVocabulary && (
+                <button
+                  type="button"
+                  onClick={() => setShowFixBar((prev) => !prev)}
+                  className="inline-flex items-center gap-1 rounded-full border-2 border-[var(--border-soft)] bg-muted/40 px-3 py-1 text-[11px] font-bold text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  <SpellCheck className="h-3.5 w-3.5" />
+                  <span>Fix misheard word</span>
+                </button>
               )}
-            </button>
+            </div>
+
             {showRaw && (
-              <div className="border-t border-border px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+              <div className="rounded-xl border-2 border-[var(--border-soft)] bg-muted/25 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
                 {rawTranscript}
               </div>
+            )}
+
+            {showFixBar && (
+              <form
+                onSubmit={handleApplyWordFix}
+                className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-[#2b140b] bg-[#fcefd2] p-2.5 dark:border-[#ffc83d] dark:bg-[#23110b]"
+              >
+                <Input
+                  value={misheardWord}
+                  onChange={(e) => setMisheardWord(e.target.value)}
+                  placeholder="Misheard (e.g. Dispatch)"
+                  className="h-8 flex-1 min-w-[120px] bg-card text-xs"
+                />
+                <span className="font-mono text-xs font-bold">→</span>
+                <Input
+                  value={correctWord}
+                  onChange={(e) => setCorrectWord(e.target.value)}
+                  placeholder="Correct (e.g. Dispatched)"
+                  className="h-8 flex-1 min-w-[120px] bg-card text-xs"
+                />
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={!misheardWord.trim() || !correctWord.trim()}
+                >
+                  Replace &amp; Teach
+                </Button>
+              </form>
+            )}
+
+            {fixNotice && (
+              <p className="text-[11px] font-bold text-[#0b6b3a] dark:text-[#c8f135]">
+                {fixNotice}
+              </p>
             )}
           </div>
         )}

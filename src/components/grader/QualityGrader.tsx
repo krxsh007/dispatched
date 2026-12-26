@@ -34,6 +34,7 @@ interface QualityGraderProps {
   cleanedIdea: string;
   urlContext: UrlContext | null;
   styleSample: string;
+  historicalTopTopics?: string[];
   onGradeChange: (platform: PlatformKey, grade: PrismGrade) => void;
   onApplyPlatformDraft: (
     platform: PlatformKey,
@@ -97,6 +98,7 @@ export function QualityGrader({
   cleanedIdea,
   urlContext,
   styleSample,
+  historicalTopTopics,
   onGradeChange,
   onApplyPlatformDraft,
 }: QualityGraderProps) {
@@ -132,6 +134,10 @@ export function QualityGrader({
         urlContext: urlContext
           ? { ...urlContext, previewImageDataUrl: null }
           : null,
+        historicalTopTopics:
+          historicalTopTopics && historicalTopTopics.length > 0
+            ? historicalTopTopics
+            : undefined,
       }),
     });
 
@@ -284,6 +290,11 @@ export function QualityGrader({
           <p className="text-xs leading-relaxed text-muted-foreground">
             Run Sarvam Prism to score hook strength, generic buzzword risk, promo tone,
             topic focus, and whether every claim is grounded in your voice note or repo.
+            {historicalTopTopics && historicalTopTopics.length > 0 && (
+              <span className="mt-1 block font-semibold text-[#0b6b3a] dark:text-[#c8f135]">
+                Topic Alignment uses {historicalTopTopics.length} top topics from Timing.
+              </span>
+            )}
           </p>
         )}
 

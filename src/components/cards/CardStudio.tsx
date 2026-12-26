@@ -3,6 +3,7 @@
 import * as React from "react";
 import {
   ArrowLeft,
+  ArrowRight,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -61,6 +62,7 @@ interface CardStudioProps {
   authorLabel: string;
   onAuthorLabelChange: (value: string) => void;
   onBack: () => void;
+  onNext?: () => void;
 }
 
 export function CardStudio({
@@ -71,6 +73,7 @@ export function CardStudio({
   authorLabel,
   onAuthorLabelChange,
   onBack,
+  onNext,
 }: CardStudioProps) {
   const [format, setFormat] = React.useState<CardFormat>("x-16-9");
   const [template, setTemplate] = React.useState<CardTemplate>("espresso");
@@ -227,6 +230,13 @@ export function CardStudio({
                 <FolderArchive className="h-3.5 w-3.5" />
               )}
               <span>Download {slides.length}-slide ZIP</span>
+            </Button>
+          )}
+
+          {onNext && (
+            <Button size="sm" variant="emerald" onClick={onNext}>
+              <span>Timing</span>
+              <ArrowRight className="h-3.5 w-3.5" />
             </Button>
           )}
         </div>
