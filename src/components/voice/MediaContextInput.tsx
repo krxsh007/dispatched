@@ -3,6 +3,7 @@
 import * as React from "react";
 import {
   AlertCircle,
+  FileText,
   GitBranch,
   Globe,
   ImagePlus,
@@ -104,6 +105,17 @@ export async function processScreenshotFiles(
   return { added, error };
 }
 
+function cleanImportedDocText(raw: string): string {
+  return raw
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/\[!\[[^\]]*\]\([^)]*\)\]\([^)]*\)/g, " ")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\r\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
+    .slice(0, 3200);
+}
+
 /* ---------- Repo / Website URL Panel ---------- */
 export function RepoUrlPanel({
   urlContext,
@@ -112,6 +124,7 @@ export function RepoUrlPanel({
   onUrlContextChange,
   onVocabularyChange,
   onBreakdownRepo,
+  onImportDocText,
 }: {
   urlContext: UrlContext | null;
   vocabularyTerms: string[];
@@ -119,10 +132,34 @@ export function RepoUrlPanel({
   onUrlContextChange: (next: UrlContext | null) => void;
   onVocabularyChange: (next: string[]) => void;
   onBreakdownRepo: () => Promise<void>;
+  onImportDocText?: (text: string, fileName: string) => void;
 }) {
   const [urlInput, setUrlInput] = React.useState(urlContext?.url ?? "");
   const [isFetchingUrl, setIsFetchingUrl] = React.useState(false);
   const [urlError, setUrlError] = React.useState<string | null>(null);
+  const [docNotice, setDocNotice] = React.useState<string | null>(null);
+  const docInputRef = React.useRef<HTMLInputElement | null>(null);
+
+  const handleDocUpload = async (file: File) => {
+    setUrlError(null);
+    setDocNotice(null);
+    if (file.size > 512 * 1024) {
+      setUrlError(`"${file.name}" is larger than 512 KB.`);
+      return;
+    }
+    try {
+      const raw = await file.text();
+      const cleaned = cleanImportedDocText(raw);
+      if (!cleaned) {
+        setUrlError(`"${file.name}" didn't contain readable text.`);
+        return;
+      }
+      onImportDocText?.(cleaned, file.name);
+      setDocNotice(`Loaded ${file.name} into Cleaned Idea`);
+    } catch {
+      setUrlError(`Could not read "${file.name}".`);
+    }
+  };
 
   React.useEffect(() => {
     if (urlContext?.url && !urlInput) {
@@ -347,6 +384,39 @@ export function RepoUrlPanel({
             For GitHub repos, Dispatched pulls real languages, dependencies, file tree,
             recent commits, and a CORS-safe preview image—no clone required.
           </p>
+        </div>
+      )}
+
+      {onImportDocText && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-dashed border-[var(--border-soft)] bg-muted/20 px-3 py-2.5">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold text-foreground">
+              Private repo?
+            </p>
+            <p className="text-[10px] text-muted-foreground">
+              {docNotice || "Drop in your README.md or a .txt summary — zero auth needed."}
+            </p>
+          </div>
+          <input
+            ref={docInputRef}
+            type="file"
+            accept=".md,.markdown,.txt,text/markdown,text/plain"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void handleDocUpload(file);
+              e.target.value = "";
+            }}
+            className="hidden"
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => docInputRef.current?.click()}
+          >
+            <FileText className="h-3.5 w-3.5" />
+            <span>Upload README</span>
+          </Button>
         </div>
       )}
     </div>

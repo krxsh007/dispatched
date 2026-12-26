@@ -65,6 +65,32 @@ interface CardStudioProps {
   onNext?: () => void;
 }
 
+function stripUrls(text: string): string {
+  return text
+    .replace(/https?:\/\/\S+/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/[\s.,;:–—-]+$/g, "")
+    .trim();
+}
+
+function clampSentence(text: string, maxLen: number): string {
+  const clean = stripUrls(text);
+  if (clean.length <= maxLen) return clean;
+  const sliced = clean.slice(0, maxLen - 1);
+  const lastSpace = sliced.lastIndexOf(" ");
+  const boundary = lastSpace > Math.floor(maxLen * 0.6) ? sliced.slice(0, lastSpace) : sliced;
+  return `${boundary.replace(/[,;:\s]+$/, "")}…`;
+}
+
+function getHostnameLabel(rawUrl?: string | null): string | undefined {
+  if (!rawUrl) return undefined;
+  try {
+    return new URL(rawUrl).hostname.replace(/^www\./, "");
+  } catch {
+    return undefined;
+  }
+}
+
 export function CardStudio({
   cleanedIdea,
   drafts,
@@ -85,30 +111,49 @@ export function CardStudio({
   const wideExportRef = React.useRef<HTMLDivElement | null>(null);
   const carouselExportRefs = React.useRef<Array<HTMLDivElement | null>>([]);
 
+  React.useEffect(() => {
+    setSelectedHeroImageId("auto");
+    setSlideImageMap({});
+  }, [urlContext?.url]);
+
+  const isGitHubAutoOg = Boolean(urlContext?.repoBreakdown);
+
   const availableImages = React.useMemo(() => {
-    const items: Array<{ id: string; label: string; dataUrl: string }> = [];
+    const items: Array<{ id: string; label: string; dataUrl: string; autoEligible: boolean }> =
+      [];
     for (const m of mediaAttachments) {
-      items.push({ id: m.id, label: m.caption || m.name, dataUrl: m.dataUrl });
+      items.push({
+        id: m.id,
+        label: m.caption || m.name,
+        dataUrl: m.dataUrl,
+        autoEligible: true,
+      });
     }
     if (urlContext?.previewImageDataUrl) {
       items.push({
         id: "og-image",
         label: "URL preview",
         dataUrl: urlContext.previewImageDataUrl,
+        autoEligible: !isGitHubAutoOg,
       });
     }
     return items;
-  }, [mediaAttachments, urlContext?.previewImageDataUrl]);
+  }, [mediaAttachments, urlContext?.previewImageDataUrl, isGitHubAutoOg]);
+
+  const autoImages = React.useMemo(
+    () => availableImages.filter((img) => img.autoEligible),
+    [availableImages]
+  );
 
   const heroImageUrl = React.useMemo(() => {
     if (selectedHeroImageId === "none") return null;
-    if (selectedHeroImageId === "auto") return availableImages[0]?.dataUrl ?? null;
+    if (selectedHeroImageId === "auto") return autoImages[0]?.dataUrl ?? null;
     return (
       availableImages.find((img) => img.id === selectedHeroImageId)?.dataUrl ??
-      availableImages[0]?.dataUrl ??
+      autoImages[0]?.dataUrl ??
       null
     );
-  }, [availableImages, selectedHeroImageId]);
+  }, [autoImages, availableImages, selectedHeroImageId]);
 
   const slides = React.useMemo(() => {
     if (drafts?.instagram.slides && drafts.instagram.slides.length > 0) {
@@ -129,23 +174,39 @@ export function CardStudio({
 
   const safeSlideIdx = Math.min(activeSlideIdx, Math.max(0, slides.length - 1));
 
-  const xHeadline =
-    drafts?.x.single ||
-    cleanedIdea.trim().split(/[.!?\n]/)[0]?.slice(0, 120) ||
-    urlContext?.title ||
-    "Ship from a 20-second voice note.";
+  const xKicker =
+    urlContext?.repoBreakdown?.fullName ||
+    (urlContext?.title
+      ? urlContext.title.split(/[—–|-]/)[0].trim().slice(0, 28)
+      : "Dispatched");
 
-  const xBody =
+  const xHeadline = clampSentence(
+    drafts?.instagram.slides[0]?.headline ||
+      drafts?.reddit.title ||
+      drafts?.x.single.split(/[.!?\n]/)[0] ||
+      cleanedIdea.trim().split(/[.!?\n]/)[0] ||
+      urlContext?.title ||
+      "Ship from a 20-second voice note.",
+    95
+  );
+
+  const xBody = clampSentence(
     drafts?.x.thread[1] ||
-    urlContext?.description ||
-    "Clean voice notes, grounded drafts, and studio-grade launch cards.";
+      urlContext?.description ||
+      "Clean voice notes, grounded drafts, and studio-grade launch cards.",
+    165
+  );
+
+  const xFootnote = getHostnameLabel(
+    urlContext?.repoBreakdown?.homepage || urlContext?.url
+  );
 
   const getSlideImage = (idx: number): string | null => {
     const choice = slideImageMap[idx] ?? "auto";
     if (choice === "none") return null;
     if (choice === "auto") {
-      return availableImages.length > 0
-        ? availableImages[idx % availableImages.length].dataUrl
+      return autoImages.length > 0
+        ? autoImages[idx % autoImages.length].dataUrl
         : null;
     }
     return availableImages.find((img) => img.id === choice)?.dataUrl ?? null;
@@ -458,9 +519,10 @@ export function CardStudio({
                 <CardCanvas
                   format="x-16-9"
                   template={template}
-                  kicker={urlContext?.repoBreakdown?.fullName || "Dispatched"}
+                  kicker={xKicker}
                   headline={xHeadline}
                   body={xBody}
+                  footnote={xFootnote}
                   authorLabel={authorLabel}
                   imageUrl={heroImageUrl}
                 />
@@ -509,9 +571,10 @@ export function CardStudio({
           ref={wideExportRef}
           format="x-16-9"
           template={template}
-          kicker={urlContext?.repoBreakdown?.fullName || "Dispatched"}
+          kicker={xKicker}
           headline={xHeadline}
           body={xBody}
+          footnote={xFootnote}
           authorLabel={authorLabel}
           imageUrl={heroImageUrl}
         />

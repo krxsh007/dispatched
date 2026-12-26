@@ -14,7 +14,7 @@ const EDITORIAL_RULES = `You are the editor of Dispatched, a minimal publishing 
 Strict rules:
 1. ZERO invented claims: never invent user counts, benchmarks, metrics, pricing, customer quotes, or features that are not explicitly stated in the provided voice note, screenshot captions, website metadata, or GitHub codebase breakdown. NEVER guess what a product does, its storage model, tech stack, or features from its name, title, or URL alone.
 2. ZERO corporate clichés: avoid generic buzzwords such as "game-changing", "revolutionary", "excited to announce", "thrilled to share", "seamless", "unlock", "supercharge", "delve", "elevate", "cutting-edge", "harness", "landscape", "in today's fast-paced world", or "let's dive in".
-3. Write like a real builder sharing concrete work: plain verbs, specific technical details from the source, crisp rhythm, honest trade-offs where present.
+3. Write like a real builder sharing concrete work: plain verbs, specific technical details from the source, crisp rhythm, and a clear focus on what the project does and how it helps the user. Do NOT mention trade-offs, limitations, missing features, or upcoming/planned roadmap items.
 4. Return ONLY valid JSON matching the exact requested schema — no markdown prose outside the JSON.`;
 
 export function formatSourceContext(input: {
@@ -116,15 +116,15 @@ ${linkRule}
 Platform specifications:
 - "x.single": One crisp, standalone launch post, ~180 to 255 characters (HARD MAX 280 characters), zero hashtags.
 - "x.thread": Array of EXACTLY 3 connected tweets (main launch tweet + 2 slightly more detailed follow-ups):
-  - Tweet 1 (main post): Strong specific hook summarizing what you built and why (160–245 chars, HARD MAX 280).
-  - Tweet 2 (details & how it works): Richer breakdown of the core features, architecture, or real workflow grounded in the source (210–265 chars, HARD MAX 280).
-  - Tweet 3 (takeaway & link): Concrete trade-off, lesson, or next step plus the live URL/repo if provided (190–265 chars, HARD MAX 280).
+  - Tweet 1 (main post): Strong specific hook summarizing what the project does and the problem it solves for the user (160–245 chars, HARD MAX 280).
+  - Tweet 2 (details & how it works): Richer breakdown of the core features and how it works in practice, grounded in the source (210–265 chars, HARD MAX 280).
+  - Tweet 3 (benefit & link): Concrete user benefit, real-world use case, or key highlight plus the live URL/repo if provided (190–265 chars, HARD MAX 280). Do NOT mention trade-offs, limitations, or upcoming/next-step plans.
   Zero hashtags, no "1/" numbering prefixes.
 - "reddit.subreddit": Best matching realistic subreddit name without the "r/" prefix (e.g. "SideProject", "webdev", "nextjs", "indiehackers").
 - "reddit.title": Honest, specific, zero-clickbait builder title (<= 110 chars).
-- "reddit.body": Authentic 2-4 short paragraphs covering the problem, how it was built (grounded in real architecture/stack), and honest trade-offs/next steps. No hype, no CTA spam.
-- "linkedin.post": Crisp narrative post (120-220 words). The FIRST 190 characters must form a complete, intriguing hook BEFORE LinkedIn's "...see more" fold. End with one concrete takeaway. No engagement-bait questions like "Agree?" or hashtag walls.
-- "instagram.slides": Array of EXACTLY 5 slides for a 1080x1350 carousel. Slide 1 is the cover hook; slides 2-4 break down the core idea/build; slide 5 is the crisp takeaway. Each slide has "headline" (<= 55 chars), "body" (<= 145 chars), and optional "footnote" (<= 40 chars).
+- "reddit.body": Authentic 2-4 short paragraphs covering the problem it solves, what the project does, how it works (grounded in real architecture/stack), and how it helps the user. Do NOT include trade-offs, limitations, or upcoming roadmap items. No hype, no CTA spam.
+- "linkedin.post": Crisp narrative post (120-220 words) focused on the problem, how the project works, and the concrete value it delivers to users. The FIRST 190 characters must form a complete, intriguing hook BEFORE LinkedIn's "...see more" fold. End with one concrete takeaway on why it helps users (no trade-offs or upcoming roadmap fluff). No engagement-bait questions like "Agree?" or hashtag walls.
+- "instagram.slides": Array of EXACTLY 5 slides for a 1080x1350 carousel. Slide 1 is the cover hook; slides 2-4 break down the core features and how it helps the user; slide 5 is the crisp takeaway on why it is useful (never a "coming soon" or trade-off slide). Each slide has "headline" (<= 55 chars), "body" (<= 145 chars), and optional "footnote" (<= 40 chars).
 - "instagram.caption": Short grounded caption (<= 260 chars, max 2 subtle hashtags or none).
 
 Respond with ONLY this exact JSON shape:
@@ -270,6 +270,7 @@ Revise ONLY this ${input.platform.toUpperCase()} draft so every flagged issue is
 - Strip any buzzwords, hype, promotional fluff, or salesy tone.
 - Remove every claim, number, user count, or feature that is NOT explicitly present in the source above.
 - Sharpen the opening line so it leads with a concrete detail.
+- Focus strictly on what the project does and how it helps the user; remove any trade-offs, limitations, or upcoming roadmap filler.
 - Preserve the writer's natural voice and keep the same structure/slide count.
 
 Respond with ONLY this exact JSON shape:

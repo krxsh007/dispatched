@@ -169,7 +169,7 @@ export function PromoStudio({
         items.push({ id: m.id, label: m.caption || m.name, dataUrl: m.dataUrl });
       }
     }
-    if (urlContext?.previewImageDataUrl) {
+    if (urlContext?.previewImageDataUrl && !urlContext.repoBreakdown) {
       items.push({
         id: "og-image",
         label: "URL preview",
@@ -177,7 +177,7 @@ export function PromoStudio({
       });
     }
     return items;
-  }, [mediaAttachments, urlContext?.previewImageDataUrl]);
+  }, [mediaAttachments, urlContext?.previewImageDataUrl, urlContext?.repoBreakdown]);
 
   const handleGenerate = async () => {
     if (!canGenerate) return;

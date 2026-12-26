@@ -125,6 +125,24 @@ export const CardCanvas = React.forwardRef<HTMLDivElement, CardCanvasProps>(
         ? `${String(slideIndex + 1).padStart(2, "0")} / ${String(slideTotal).padStart(2, "0")}`
         : null;
 
+    const headlineFontSize = isWide
+      ? imageUrl
+        ? headline.length > 70
+          ? "40px"
+          : headline.length > 48
+            ? "48px"
+            : "56px"
+        : headline.length > 75
+          ? "58px"
+          : "74px"
+      : imageUrl
+        ? headline.length > 50
+          ? "56px"
+          : "68px"
+        : headline.length > 55
+          ? "82px"
+          : "104px";
+
     return (
       <div
         ref={ref}
@@ -220,7 +238,7 @@ export const CardCanvas = React.forwardRef<HTMLDivElement, CardCanvasProps>(
               <h2
                 style={{
                   fontFamily: "var(--font-anton), Impact, sans-serif",
-                  fontSize: imageUrl ? "58px" : "80px",
+                  fontSize: headlineFontSize,
                   lineHeight: 0.98,
                   fontWeight: 400,
                   textTransform: "uppercase",
@@ -240,6 +258,10 @@ export const CardCanvas = React.forwardRef<HTMLDivElement, CardCanvasProps>(
                     color: p.bodyColor,
                     margin: 0,
                     maxWidth: imageUrl ? "100%" : "900px",
+                    display: "-webkit-box",
+                    WebkitLineClamp: 4,
+                    WebkitBoxOrient: "vertical",
+                    overflow: "hidden",
                   }}
                 >
                   {body}
@@ -256,7 +278,10 @@ export const CardCanvas = React.forwardRef<HTMLDivElement, CardCanvasProps>(
                   backgroundColor: p.surface,
                   overflow: "hidden",
                   boxShadow: p.shadow,
-                  transform: "rotate(1.5deg)",
+                  padding: "12px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
                 }}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -265,8 +290,8 @@ export const CardCanvas = React.forwardRef<HTMLDivElement, CardCanvasProps>(
                   alt="Product screenshot"
                   style={{
                     width: "100%",
-                    height: "380px",
-                    objectFit: "cover",
+                    height: "360px",
+                    objectFit: "contain",
                     display: "block",
                   }}
                 />
@@ -288,7 +313,7 @@ export const CardCanvas = React.forwardRef<HTMLDivElement, CardCanvasProps>(
             <h2
               style={{
                 fontFamily: "var(--font-anton), Impact, sans-serif",
-                fontSize: imageUrl ? "74px" : "112px",
+                fontSize: headlineFontSize,
                 lineHeight: 0.96,
                 fontWeight: 400,
                 textTransform: "uppercase",
@@ -308,6 +333,10 @@ export const CardCanvas = React.forwardRef<HTMLDivElement, CardCanvasProps>(
                   fontWeight: 600,
                   color: p.bodyColor,
                   margin: 0,
+                  display: "-webkit-box",
+                  WebkitLineClamp: 3,
+                  WebkitBoxOrient: "vertical",
+                  overflow: "hidden",
                 }}
               >
                 {body}
@@ -322,7 +351,10 @@ export const CardCanvas = React.forwardRef<HTMLDivElement, CardCanvasProps>(
                   backgroundColor: p.surface,
                   overflow: "hidden",
                   boxShadow: p.shadow,
-                  transform: "rotate(-1deg)",
+                  padding: "12px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
                 }}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -331,8 +363,8 @@ export const CardCanvas = React.forwardRef<HTMLDivElement, CardCanvasProps>(
                   alt="Slide screenshot"
                   style={{
                     width: "100%",
-                    height: "520px",
-                    objectFit: "cover",
+                    height: "500px",
+                    objectFit: "contain",
                     display: "block",
                   }}
                 />

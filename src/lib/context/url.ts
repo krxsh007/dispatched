@@ -516,6 +516,83 @@ export function normalizeInputUrl(rawInput: string): string {
   return `https://${trimmed}`;
 }
 
+const JINA_TIMEOUT_MS = 8_000;
+const MAX_JINA_BYTES = 128 * 1024; // 128 KB
+const LOGIN_PATH_REGEX = /\/(?:login|signin|sign-in|auth|register)\b/i;
+const LOGIN_TERMS_REGEX = /\b(?:password|sign in|log in|welcome back|register)\b/i;
+
+function markdownToPlainText(markdown: string): string {
+  return markdown
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/[*_`>#~]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function fetchRenderedSpaFallback(
+  targetUrl: string
+): Promise<{
+  bodyExcerpt?: string;
+  limitedContext: boolean;
+  contextNotice?: string;
+} | null> {
+  try {
+    const response = await fetch(`https://r.jina.ai/${targetUrl}`, {
+      method: "GET",
+      headers: {
+        Accept: "text/plain",
+        "X-Return-Format": "markdown",
+        "User-Agent": USER_AGENT,
+      },
+      signal: AbortSignal.timeout(JINA_TIMEOUT_MS),
+    });
+
+    if (!response.ok) return null;
+
+    const bytes = await readBoundedBytes(response, MAX_JINA_BYTES);
+    const raw = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+
+    const finalUrlMatch = /^Final URL:\s*(.+)$/im.exec(raw);
+    const finalUrlRaw = finalUrlMatch?.[1]?.trim() || targetUrl;
+    let finalPath = "";
+    try {
+      finalPath = new URL(finalUrlRaw).pathname;
+    } catch {
+      finalPath = "";
+    }
+
+    const contentSplit = raw.split(/^Markdown Content:\s*/im);
+    const markdownBody = contentSplit.length > 1 ? contentSplit.slice(1).join("\n") : raw;
+    const renderedText = markdownToPlainText(markdownBody);
+
+    const isLoginWall =
+      LOGIN_PATH_REGEX.test(finalPath) ||
+      (renderedText.length < 320 && LOGIN_TERMS_REGEX.test(renderedText));
+
+    if (isLoginWall) {
+      return {
+        limitedContext: true,
+        contextNotice:
+          "This URL redirected to a login screen, so your app's features aren't publicly visible. Upload your README.md below, record a quick voice note, or type 1–2 sentences in Cleaned Idea so drafts stay accurate.",
+      };
+    }
+
+    if (renderedText.length >= 140) {
+      return {
+        bodyExcerpt: renderedText.slice(0, 1200),
+        limitedContext: false,
+        contextNotice: undefined,
+      };
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchUrlContext(rawInput: string): Promise<UrlContext> {
   const normalizedUrl = normalizeInputUrl(rawInput);
 
@@ -560,14 +637,29 @@ export async function fetchUrlContext(rawInput: string): Promise<UrlContext> {
     finalUrl
   );
 
+  let bodyExcerpt = metadata.bodyExcerpt || undefined;
+  let limitedContext = metadata.limitedContext;
+  let contextNotice = metadata.contextNotice;
+
+  if (limitedContext) {
+    const rendered = await fetchRenderedSpaFallback(finalUrl);
+    if (rendered) {
+      if (rendered.bodyExcerpt) {
+        bodyExcerpt = rendered.bodyExcerpt;
+      }
+      limitedContext = rendered.limitedContext;
+      contextNotice = rendered.contextNotice;
+    }
+  }
+
   return {
     url: finalUrl,
     title: metadata.title,
     description: metadata.description,
     headings: metadata.headings,
-    bodyExcerpt: metadata.bodyExcerpt || undefined,
-    limitedContext: metadata.limitedContext,
-    contextNotice: metadata.contextNotice,
+    bodyExcerpt,
+    limitedContext,
+    contextNotice,
     previewImageDataUrl,
   };
 }

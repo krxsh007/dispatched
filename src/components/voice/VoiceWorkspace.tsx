@@ -816,6 +816,10 @@ export function VoiceWorkspace() {
                     onUrlContextChange={handleUrlContextChange}
                     onVocabularyChange={handleVocabularyChange}
                     onBreakdownRepo={handleBreakdownRepo}
+                    onImportDocText={(text) => {
+                      setError(null);
+                      handleIdeaChange(text);
+                    }}
                   />
                 )}
 

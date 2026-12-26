@@ -398,12 +398,12 @@ export function PlatformPreviews({
               {slide.body}
             </p>
             {slideImg && (
-              <div className="overflow-hidden rounded-xl border-2 border-[#2b140b] bg-white shadow-[3px_3px_0_#2b140b]">
+              <div className="overflow-hidden rounded-xl border-2 border-[#2b140b] bg-white p-1.5 shadow-[3px_3px_0_#2b140b]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={slideImg.dataUrl}
                   alt={slideImg.label}
-                  className="aspect-[16/10] w-full object-cover"
+                  className="aspect-[16/10] w-full bg-white object-contain"
                 />
               </div>
             )}

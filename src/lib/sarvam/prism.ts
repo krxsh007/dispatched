@@ -110,7 +110,7 @@ export async function gradeDraftWithPrism(
     self_promo_risk: {
       type: "noul",
       instructions:
-        "Does `draft_text` read like overly promotional marketing or hype instead of a candid, helpful builder sharing how something works and real trade-offs?",
+        "Does `draft_text` read like overly promotional marketing or hype instead of a candid, helpful builder clearly explaining what the project does, how it works, and how it helps users?",
     },
     topic_alignment: {
       type: "noul",
