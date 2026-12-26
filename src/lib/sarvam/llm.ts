@@ -43,7 +43,7 @@ const chatResponseSchema = z.object({
 const draftsPayloadSchema = z.object({
   x: z.object({
     single: z.string().min(1),
-    thread: z.array(z.string().min(1)).min(3).max(6),
+    thread: z.array(z.string().min(1)).min(2).max(5),
   }),
   reddit: z.object({
     subreddit: z.string().min(1),
@@ -213,7 +213,7 @@ export async function generatePlatformDrafts(input: {
   return {
     x: {
       single: clampTweet(data.x.single),
-      thread: data.x.thread.slice(0, 5).map(clampTweet),
+      thread: data.x.thread.slice(0, 3).map(clampTweet),
     },
     reddit: {
       subreddit: cleanSubreddit,
@@ -324,7 +324,7 @@ export async function tightenPlatformDraft(input: {
       platform: "x",
       draft: {
         single: clampTweet(parsed.data.single),
-        thread: parsed.data.thread.slice(0, 5).map(clampTweet),
+        thread: parsed.data.thread.slice(0, 3).map(clampTweet),
       },
       model,
     };

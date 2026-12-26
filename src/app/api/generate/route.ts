@@ -48,7 +48,7 @@ const requestSchema = z.discriminatedUnion("action", [
     action: z.literal("drafts"),
     cleanedIdea: z.string().optional().default(""),
     urlContext: urlContextSchema.nullable().optional(),
-    mediaAttachments: z.array(mediaCaptionSchema).max(4).optional(),
+    mediaAttachments: z.array(mediaCaptionSchema).max(6).optional(),
     styleSample: z.string().max(2500).optional(),
     prismFlags: z.array(z.string().max(300)).max(10).optional(),
   }),

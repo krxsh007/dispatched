@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { MediaAttachment, UrlContext } from "@/types/dispatched";
 
-export const MAX_SCREENSHOTS = 4;
+export const MAX_SCREENSHOTS = 6;
 const MAX_DIMENSION = 1400;
 const MAX_RAW_IMAGE_BYTES = 10 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set([

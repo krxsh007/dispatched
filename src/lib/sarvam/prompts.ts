@@ -109,8 +109,12 @@ Generate platform-native drafts across all four platforms based STRICTLY on the 
 ${linkRule}
 
 Platform specifications:
-- "x.single": One punchy post, ideally <= 255 characters (HARD MAX 280 characters), zero hashtags.
-- "x.thread": Array of 4 to 5 connected tweets, each ideally <= 255 characters (HARD MAX 280 characters), zero hashtags, no "1/" numbering prefixes. First tweet is a strong specific hook; last tweet lands the concrete takeaway or link.
+- "x.single": One crisp, standalone launch post, ~180 to 255 characters (HARD MAX 280 characters), zero hashtags.
+- "x.thread": Array of EXACTLY 3 connected tweets (main launch tweet + 2 slightly more detailed follow-ups):
+  - Tweet 1 (main post): Strong specific hook summarizing what you built and why (160–245 chars, HARD MAX 280).
+  - Tweet 2 (details & how it works): Richer breakdown of the core features, architecture, or real workflow grounded in the source (210–265 chars, HARD MAX 280).
+  - Tweet 3 (takeaway & link): Concrete trade-off, lesson, or next step plus the live URL/repo if provided (190–265 chars, HARD MAX 280).
+  Zero hashtags, no "1/" numbering prefixes.
 - "reddit.subreddit": Best matching realistic subreddit name without the "r/" prefix (e.g. "SideProject", "webdev", "nextjs", "indiehackers").
 - "reddit.title": Honest, specific, zero-clickbait builder title (<= 110 chars).
 - "reddit.body": Authentic 2-4 short paragraphs covering the problem, how it was built (grounded in real architecture/stack), and honest trade-offs/next steps. No hype, no CTA spam.
@@ -122,7 +126,7 @@ Respond with ONLY this exact JSON shape:
 {
   "x": {
     "single": "string",
-    "thread": ["string", "string", "string", "string"]
+    "thread": ["string", "string", "string"]
   },
   "reddit": {
     "subreddit": "string",
@@ -229,7 +233,7 @@ export function buildTightenMessages(input: {
   });
 
   const shapeByPlatform: Record<PlatformKey, string> = {
-    x: `{ "single": "string (<=265 chars, zero hashtags)", "thread": ["string", "..."] }`,
+    x: `{ "single": "string (<=265 chars, zero hashtags)", "thread": ["string (main hook)", "string (detailed follow-up, 200-265 chars)", "string (detailed takeaway + link, 190-265 chars)"] }`,
     reddit: `{ "subreddit": "string (no r/ prefix)", "title": "string (<=110 chars)", "body": "string" }`,
     linkedin: `{ "post": "string (hook lands in first 190 chars)" }`,
     instagram: `{ "slides": [{ "headline": "string (<=55 chars)", "body": "string (<=145 chars)", "footnote": "string" }], "caption": "string (<=260 chars)" }`,

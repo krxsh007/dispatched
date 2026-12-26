@@ -265,7 +265,7 @@ export const CardCanvas = React.forwardRef<HTMLDivElement, CardCanvasProps>(
                   alt="Product screenshot"
                   style={{
                     width: "100%",
-                    height: "340px",
+                    height: "380px",
                     objectFit: "cover",
                     display: "block",
                   }}
@@ -279,16 +279,16 @@ export const CardCanvas = React.forwardRef<HTMLDivElement, CardCanvasProps>(
               display: "flex",
               flexDirection: "column",
               justifyContent: "center",
-              gap: "40px",
+              gap: "32px",
               flex: 1,
-              paddingTop: "40px",
-              paddingBottom: "40px",
+              paddingTop: "32px",
+              paddingBottom: "32px",
             }}
           >
             <h2
               style={{
                 fontFamily: "var(--font-anton), Impact, sans-serif",
-                fontSize: imageUrl ? "86px" : "112px",
+                fontSize: imageUrl ? "74px" : "112px",
                 lineHeight: 0.96,
                 fontWeight: 400,
                 textTransform: "uppercase",
@@ -303,8 +303,8 @@ export const CardCanvas = React.forwardRef<HTMLDivElement, CardCanvasProps>(
             {body && (
               <p
                 style={{
-                  fontSize: "34px",
-                  lineHeight: 1.42,
+                  fontSize: imageUrl ? "30px" : "34px",
+                  lineHeight: 1.4,
                   fontWeight: 600,
                   color: p.bodyColor,
                   margin: 0,
@@ -331,7 +331,7 @@ export const CardCanvas = React.forwardRef<HTMLDivElement, CardCanvasProps>(
                   alt="Slide screenshot"
                   style={{
                     width: "100%",
-                    height: "430px",
+                    height: "520px",
                     objectFit: "cover",
                     display: "block",
                   }}

@@ -136,8 +136,22 @@ export function PromoStudio({
             ? "Voice Note"
             : "No source yet";
 
-  const previewImageUrl =
-    mediaAttachments[0]?.dataUrl ?? urlContext?.previewImageDataUrl ?? null;
+  const productImages = React.useMemo(() => {
+    const items: Array<{ id: string; label: string; dataUrl: string }> = [];
+    for (const m of mediaAttachments) {
+      if (m.dataUrl) {
+        items.push({ id: m.id, label: m.caption || m.name, dataUrl: m.dataUrl });
+      }
+    }
+    if (urlContext?.previewImageDataUrl) {
+      items.push({
+        id: "og-image",
+        label: "URL preview",
+        dataUrl: urlContext.previewImageDataUrl,
+      });
+    }
+    return items;
+  }, [mediaAttachments, urlContext?.previewImageDataUrl]);
 
   const handleGenerate = async () => {
     if (!canGenerate) return;
@@ -688,7 +702,7 @@ export function PromoStudio({
                 linkedin={drafts.linkedin}
                 instagram={drafts.instagram}
                 authorLabel={authorLabel}
-                previewImageUrl={previewImageUrl}
+                productImages={productImages}
               />
 
               <QualityGrader

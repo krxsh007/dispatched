@@ -138,8 +138,13 @@ export function CardStudio({
     "Clean voice notes, grounded drafts, and studio-grade launch cards.";
 
   const getSlideImage = (idx: number): string | null => {
-    const choice = slideImageMap[idx];
-    if (!choice || choice === "none") return null;
+    const choice = slideImageMap[idx] ?? "auto";
+    if (choice === "none") return null;
+    if (choice === "auto") {
+      return availableImages.length > 0
+        ? availableImages[idx % availableImages.length].dataUrl
+        : null;
+    }
     return availableImages.find((img) => img.id === choice)?.dataUrl ?? null;
   };
 
@@ -320,6 +325,26 @@ export function CardStudio({
                   type="button"
                   onClick={() => {
                     if (format === "x-16-9") {
+                      setSelectedHeroImageId("auto");
+                    } else {
+                      setSlideImageMap((prev) => ({ ...prev, [safeSlideIdx]: "auto" }));
+                    }
+                  }}
+                  className={cn(
+                    "rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors cursor-pointer",
+                    (format === "x-16-9"
+                      ? selectedHeroImageId === "auto"
+                      : (slideImageMap[safeSlideIdx] ?? "auto") === "auto")
+                      ? "border-[var(--primary)] bg-[var(--primary)]/15 text-foreground font-bold"
+                      : "border-border text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  Auto
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (format === "x-16-9") {
                       setSelectedHeroImageId("none");
                     } else {
                       setSlideImageMap((prev) => ({ ...prev, [safeSlideIdx]: "none" }));
@@ -329,8 +354,7 @@ export function CardStudio({
                     "rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors cursor-pointer",
                     (format === "x-16-9"
                       ? selectedHeroImageId === "none"
-                      : !slideImageMap[safeSlideIdx] ||
-                        slideImageMap[safeSlideIdx] === "none")
+                      : slideImageMap[safeSlideIdx] === "none")
                       ? "border-foreground/40 bg-muted text-foreground"
                       : "border-border text-muted-foreground hover:text-foreground"
                   )}

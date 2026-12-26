@@ -6,6 +6,8 @@ import {
   ArrowBigUp,
   ChevronLeft,
   ChevronRight,
+  Download,
+  ImagePlus,
   Link2,
   MessageSquare,
 } from "lucide-react";
@@ -20,6 +22,12 @@ import type {
 
 const LINKEDIN_FOLD_CHARS = 210;
 
+export interface PreviewImageItem {
+  id: string;
+  label: string;
+  dataUrl: string;
+}
+
 interface PlatformPreviewProps {
   platform: PlatformKey;
   x: XDraft;
@@ -27,7 +35,33 @@ interface PlatformPreviewProps {
   linkedin: LinkedInDraft;
   instagram: InstagramDraft;
   authorLabel: string;
-  previewImageUrl?: string | null;
+  productImages: PreviewImageItem[];
+}
+
+function downloadDataUrl(dataUrl: string, label: string) {
+  const safeName = label
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 40);
+  const link = document.createElement("a");
+  link.href = dataUrl;
+  link.download = `${safeName || "product-photo"}.png`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+function EmptyPhotoHint() {
+  return (
+    <div className="flex items-center gap-2 rounded-xl border-2 border-dashed border-[var(--border-soft)] bg-muted/30 px-3 py-2.5 text-[11px] font-medium text-muted-foreground">
+      <ImagePlus className="h-3.5 w-3.5 shrink-0 text-[var(--coral)]" />
+      <span>
+        Press <kbd className="rounded border border-border px-1 font-mono text-[10px]">Cmd/Ctrl+V</kbd>{" "}
+        or add screenshots in <strong>Capture → Pics</strong> to embed actual product photos here.
+      </span>
+    </div>
+  );
 }
 
 export function PlatformPreviews({
@@ -37,7 +71,7 @@ export function PlatformPreviews({
   linkedin,
   instagram,
   authorLabel,
-  previewImageUrl,
+  productImages,
 }: PlatformPreviewProps) {
   const [liExpanded, setLiExpanded] = React.useState(false);
   const [igSlideIdx, setIgSlideIdx] = React.useState(0);
@@ -47,66 +81,84 @@ export function PlatformPreviews({
 
   if (platform === "x") {
     return (
-      <div className="rounded-xl border border-border bg-card p-4">
-        <div className="mb-3 flex items-center justify-between border-b border-border pb-2">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+      <div className="pop-card rounded-3xl bg-card p-5 space-y-4">
+        <div className="flex items-center justify-between border-b-2 border-[var(--border-soft)] pb-2.5">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
             X Thread Preview
           </span>
-          <span className="font-mono text-[10px] text-muted-foreground">
-            {x.thread.length} tweets
+          <span className="font-mono text-[10px] font-bold text-foreground">
+            {x.thread.length} {x.thread.length === 1 ? "tweet" : "tweets"} ·{" "}
+            {productImages.length} {productImages.length === 1 ? "photo" : "photos"}
           </span>
         </div>
 
         <div className="space-y-0">
-          {x.thread.map((tweet, idx) => (
-            <div key={idx} className="relative flex gap-3 pb-3">
-              <div className="flex flex-col items-center">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-muted font-serif text-sm text-foreground">
-                  {displayName.charAt(0).toUpperCase()}
-                </div>
-                {idx < x.thread.length - 1 && (
-                  <span className="mt-1 w-[2px] flex-1 bg-border" />
-                )}
-              </div>
-
-              <div className="min-w-0 flex-1 space-y-1.5 pb-1">
-                <div className="flex items-baseline gap-1.5 text-xs">
-                  <span className="font-semibold text-foreground">{displayName}</span>
-                  <span className="text-muted-foreground">{handle}</span>
-                </div>
-                <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-foreground">
-                  {tweet || "…"}
-                </p>
-                {idx === 0 && previewImageUrl && (
-                  <div className="mt-2 overflow-hidden rounded-lg border border-border bg-muted/30">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={previewImageUrl}
-                      alt="Card preview"
-                      className="aspect-video w-full object-cover"
-                    />
+          {x.thread.map((tweet, idx) => {
+            const img = productImages[idx] ?? null;
+            return (
+              <div key={idx} className="relative flex gap-3 pb-4">
+                <div className="flex flex-col items-center">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-[#2b140b] bg-[#ffc83d] font-display text-sm text-[#2b140b]">
+                    {displayName.charAt(0).toUpperCase()}
                   </div>
-                )}
+                  {idx < x.thread.length - 1 && (
+                    <span className="mt-1.5 w-[2px] flex-1 bg-[var(--border-soft)]" />
+                  )}
+                </div>
+
+                <div className="min-w-0 flex-1 space-y-2 pb-1">
+                  <div className="flex items-baseline gap-1.5 text-xs">
+                    <span className="font-bold text-foreground">{displayName}</span>
+                    <span className="text-muted-foreground">{handle}</span>
+                  </div>
+                  <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-foreground">
+                    {tweet || "…"}
+                  </p>
+                  {img && (
+                    <div className="group relative overflow-hidden rounded-xl border-2 border-[var(--border)] bg-muted/30">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={img.dataUrl}
+                        alt={img.label}
+                        className="aspect-video w-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => downloadDataUrl(img.dataUrl, img.label)}
+                        title="Download this image"
+                        className="absolute right-2 top-2 inline-flex h-7 items-center gap-1 rounded-full border-2 border-[#2b140b] bg-[#fff7e8] px-2.5 text-[10px] font-bold text-[#2b140b] opacity-90 transition-opacity hover:opacity-100 cursor-pointer"
+                      >
+                        <Download className="h-3 w-3" />
+                        <span>Save</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
+
+        {productImages.length === 0 && <EmptyPhotoHint />}
       </div>
     );
   }
 
   if (platform === "reddit") {
     const linkMatches = reddit.body.match(/https?:\/\/\S+/gi) ?? [];
+    const heroImg = productImages[0] ?? null;
+    const extraImgs = productImages.slice(1, 5);
+
     return (
-      <div className="rounded-xl border border-border bg-card p-4 space-y-3">
-        <div className="flex items-center justify-between border-b border-border pb-2">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+      <div className="pop-card rounded-3xl bg-card p-5 space-y-3.5">
+        <div className="flex items-center justify-between border-b-2 border-[var(--border-soft)] pb-2.5">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
             Reddit Post Preview
           </span>
           {linkMatches.length > 1 ? (
             <Badge variant="warning" className="text-[10px]">
               <AlertTriangle className="h-2.5 w-2.5" />
-              {linkMatches.length} links — self-promo risk
+              {linkMatches.length} links — promo risk
             </Badge>
           ) : (
             <Badge variant="outline" className="font-mono text-[10px]">
@@ -122,22 +174,63 @@ export function PlatformPreviews({
             <span className="font-mono text-[11px]">•</span>
           </div>
 
-          <div className="min-w-0 flex-1 space-y-2">
+          <div className="min-w-0 flex-1 space-y-2.5">
             <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <span className="font-semibold text-foreground">
+              <span className="font-bold text-foreground">
                 r/{reddit.subreddit.replace(/^r\//i, "") || "SideProject"}
               </span>
               <span>·</span>
               <span>Posted by u/{handle.slice(1)}</span>
             </div>
 
-            <h3 className="text-[15px] font-semibold leading-snug text-foreground">
+            <h3 className="text-[15px] font-bold leading-snug text-foreground">
               {reddit.title || "Untitled post"}
             </h3>
+
+            {heroImg && (
+              <div className="space-y-2">
+                <div className="group relative overflow-hidden rounded-xl border-2 border-[var(--border)] bg-muted/30">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={heroImg.dataUrl}
+                    alt={heroImg.label}
+                    className="aspect-video w-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => downloadDataUrl(heroImg.dataUrl, heroImg.label)}
+                    className="absolute right-2 top-2 inline-flex h-7 items-center gap-1 rounded-full border-2 border-[#2b140b] bg-[#fff7e8] px-2.5 text-[10px] font-bold text-[#2b140b] cursor-pointer"
+                  >
+                    <Download className="h-3 w-3" />
+                    <span>Save</span>
+                  </button>
+                </div>
+
+                {extraImgs.length > 0 && (
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {extraImgs.map((img) => (
+                      <div
+                        key={img.id}
+                        className="relative overflow-hidden rounded-lg border-2 border-[var(--border)]"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={img.dataUrl}
+                          alt={img.label}
+                          className="aspect-video w-full object-cover"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-foreground/90">
               {reddit.body}
             </p>
+
+            {productImages.length === 0 && <EmptyPhotoHint />}
 
             <div className="flex items-center gap-4 pt-1 text-[11px] text-muted-foreground">
               <span className="inline-flex items-center gap-1">
@@ -158,22 +251,22 @@ export function PlatformPreviews({
     const belowFold = text.slice(LINKEDIN_FOLD_CHARS);
 
     return (
-      <div className="rounded-xl border border-border bg-card p-4 space-y-3">
-        <div className="flex items-center justify-between border-b border-border pb-2">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+      <div className="pop-card rounded-3xl bg-card p-5 space-y-3.5">
+        <div className="flex items-center justify-between border-b-2 border-[var(--border-soft)] pb-2.5">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
             LinkedIn Feed Preview
           </span>
-          <span className="font-mono text-[10px] text-muted-foreground">
+          <span className="font-mono text-[10px] font-bold text-foreground">
             Fold at ~{LINKEDIN_FOLD_CHARS} chars
           </span>
         </div>
 
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-muted font-serif text-base text-foreground">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-[#2b140b] bg-[#0a66c2] font-display text-base text-white">
             {displayName.charAt(0).toUpperCase()}
           </div>
           <div className="leading-tight">
-            <p className="text-xs font-semibold text-foreground">{displayName}</p>
+            <p className="text-xs font-bold text-foreground">{displayName}</p>
             <p className="text-[11px] text-muted-foreground">Builder · Now</p>
           </div>
         </div>
@@ -185,17 +278,17 @@ export function PlatformPreviews({
               {isLong && (
                 <>
                   <div className="my-2 flex items-center gap-2">
-                    <span className="h-px flex-1 border-t border-dashed border-[var(--accent-red)]/60" />
-                    <span className="font-mono text-[10px] text-[var(--accent-red)]">
+                    <span className="h-px flex-1 border-t-2 border-dashed border-[#ff3b7f]" />
+                    <span className="font-mono text-[10px] font-bold text-[#ff3b7f]">
                       ...see more fold
                     </span>
-                    <span className="h-px flex-1 border-t border-dashed border-[var(--accent-red)]/60" />
+                    <span className="h-px flex-1 border-t-2 border-dashed border-[#ff3b7f]" />
                   </div>
                   <span className="whitespace-pre-wrap">{belowFold}</span>
                   <button
                     type="button"
                     onClick={() => setLiExpanded(false)}
-                    className="ml-1.5 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+                    className="ml-1.5 text-xs font-bold text-muted-foreground hover:text-foreground cursor-pointer"
                   >
                     Show less
                   </button>
@@ -208,13 +301,61 @@ export function PlatformPreviews({
               <button
                 type="button"
                 onClick={() => setLiExpanded(true)}
-                className="font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+                className="font-bold text-[#0a66c2] hover:underline cursor-pointer"
               >
                 …see more
               </button>
             </p>
           )}
         </div>
+
+        {/* Authentic LinkedIn Media Grid */}
+        {productImages.length === 1 && (
+          <div className="overflow-hidden rounded-xl border-2 border-[var(--border)]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={productImages[0].dataUrl}
+              alt={productImages[0].label}
+              className="aspect-video w-full object-cover"
+            />
+          </div>
+        )}
+        {productImages.length === 2 && (
+          <div className="grid grid-cols-2 gap-1.5 overflow-hidden rounded-xl">
+            {productImages.slice(0, 2).map((img) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={img.id}
+                src={img.dataUrl}
+                alt={img.label}
+                className="aspect-square w-full rounded-lg border-2 border-[var(--border)] object-cover"
+              />
+            ))}
+          </div>
+        )}
+        {productImages.length >= 3 && (
+          <div className="space-y-1.5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={productImages[0].dataUrl}
+              alt={productImages[0].label}
+              className="aspect-video w-full rounded-xl border-2 border-[var(--border)] object-cover"
+            />
+            <div className="grid grid-cols-2 gap-1.5">
+              {productImages.slice(1, 3).map((img) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  key={img.id}
+                  src={img.dataUrl}
+                  alt={img.label}
+                  className="aspect-video w-full rounded-lg border-2 border-[var(--border)] object-cover"
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {productImages.length === 0 && <EmptyPhotoHint />}
       </div>
     );
   }
@@ -222,21 +363,23 @@ export function PlatformPreviews({
   const slides = instagram.slides.length > 0 ? instagram.slides : [];
   const safeIdx = Math.min(igSlideIdx, Math.max(0, slides.length - 1));
   const slide = slides[safeIdx];
+  const slideImg =
+    productImages.length > 0 ? productImages[safeIdx % productImages.length] : null;
 
   return (
-    <div className="rounded-xl border border-border bg-card p-4 space-y-3">
-      <div className="flex items-center justify-between border-b border-border pb-2">
-        <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+    <div className="pop-card rounded-3xl bg-card p-5 space-y-3.5">
+      <div className="flex items-center justify-between border-b-2 border-[var(--border-soft)] pb-2.5">
+        <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
           Instagram Carousel Preview
         </span>
-        <span className="font-mono text-[10px] text-muted-foreground">
+        <span className="font-mono text-[10px] font-bold text-foreground">
           {safeIdx + 1} / {slides.length || 1}
         </span>
       </div>
 
       {slide && (
         <div
-          className="pop-card relative flex aspect-[4/5] flex-col justify-between rounded-2xl p-6 text-[#ffc83d]"
+          className="pop-card relative flex aspect-[4/5] flex-col justify-between gap-3 rounded-2xl p-5 text-[#ffc83d]"
           style={{ backgroundColor: "#5b2414" }}
         >
           <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase tracking-wider text-[#ffe9c4]">
@@ -247,13 +390,23 @@ export function PlatformPreviews({
             </span>
           </div>
 
-          <div className="space-y-3">
-            <h3 className="font-display text-3xl uppercase leading-[1.02] tracking-wide text-[#ffc83d] sm:text-4xl">
+          <div className="space-y-2.5">
+            <h3 className="font-display text-2xl uppercase leading-[1.02] tracking-wide text-[#ffc83d] sm:text-3xl">
               {slide.headline}
             </h3>
-            <p className="text-xs font-medium leading-relaxed text-[#fff7e8] sm:text-sm">
+            <p className="text-xs font-medium leading-relaxed text-[#fff7e8]">
               {slide.body}
             </p>
+            {slideImg && (
+              <div className="overflow-hidden rounded-xl border-2 border-[#2b140b] bg-white shadow-[3px_3px_0_#2b140b]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={slideImg.dataUrl}
+                  alt={slideImg.label}
+                  className="aspect-[16/10] w-full object-cover"
+                />
+              </div>
+            )}
           </div>
 
           <div className="flex items-center justify-between">
@@ -286,7 +439,7 @@ export function PlatformPreviews({
 
       {instagram.caption && (
         <p className="text-xs leading-relaxed text-muted-foreground">
-          <span className="font-semibold text-foreground">{handle.slice(1)}</span>{" "}
+          <span className="font-bold text-foreground">{handle.slice(1)}</span>{" "}
           {instagram.caption}
         </p>
       )}
