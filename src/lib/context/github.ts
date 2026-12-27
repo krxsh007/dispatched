@@ -1,4 +1,9 @@
-import type { RepoBreakdown, RepoLanguage, UrlContext } from "@/types/dispatched";
+import type {
+  GitHubActivityBreakdown,
+  RepoBreakdown,
+  RepoLanguage,
+  UrlContext,
+} from "@/types/dispatched";
 
 if (typeof window !== "undefined") {
   throw new Error("src/lib/context/github.ts must only be imported on the server.");
@@ -64,9 +69,13 @@ const IGNORED_FILE_PATTERN =
 const PRIORITY_FILE_PATTERN =
   /^(src\/|app\/|pages\/|api\/|lib\/|components\/|server\/|backend\/|frontend\/|cmd\/|pkg\/|internal\/|README\.md$|package\.json$|pyproject\.toml$|Cargo\.toml$|next\.config\.|vercel\.json$|netlify\.toml$)/i;
 
-export function parseGitHubRepoUrl(
-  rawUrl: string
-): { owner: string; repo: string } | null {
+export type GitHubTarget =
+  | { kind: "repo"; owner: string; repo: string }
+  | { kind: "pr"; owner: string; repo: string; number: number }
+  | { kind: "issue"; owner: string; repo: string; number: number }
+  | { kind: "commit"; owner: string; repo: string; sha: string };
+
+export function parseGitHubTargetUrl(rawUrl: string): GitHubTarget | null {
   let parsed: URL;
   try {
     parsed = new URL(rawUrl);
@@ -92,7 +101,25 @@ export function parseGitHubRepoUrl(
     return null;
   }
 
-  return { owner, repo };
+  if (parts[2] === "pull" && parts[3] && /^\d+$/.test(parts[3])) {
+    return { kind: "pr", owner, repo, number: Number.parseInt(parts[3], 10) };
+  }
+  if (parts[2] === "issues" && parts[3] && /^\d+$/.test(parts[3])) {
+    return { kind: "issue", owner, repo, number: Number.parseInt(parts[3], 10) };
+  }
+  if (parts[2] === "commit" && parts[3] && /^[a-f0-9]{7,40}$/i.test(parts[3])) {
+    return { kind: "commit", owner, repo, sha: parts[3] };
+  }
+
+  return { kind: "repo", owner, repo };
+}
+
+export function parseGitHubRepoUrl(
+  rawUrl: string
+): { owner: string; repo: string } | null {
+  const target = parseGitHubTargetUrl(rawUrl);
+  if (!target || target.kind !== "repo") return null;
+  return { owner: target.owner, repo: target.repo };
 }
 
 function githubHeaders(): HeadersInit {
@@ -372,5 +399,178 @@ export async function fetchGitHubRepoContext(
     headings: cleanHeadings,
     previewImageDataUrl,
     repoBreakdown,
+  };
+}
+
+interface GitHubPullResponse {
+  number: number;
+  title?: string;
+  body?: string | null;
+  state?: string;
+  merged_at?: string | null;
+  additions?: number;
+  deletions?: number;
+  changed_files?: number;
+  user?: { login?: string };
+  labels?: Array<{ name?: string }>;
+  html_url?: string;
+}
+
+interface GitHubPullFileResponse {
+  filename?: string;
+}
+
+interface GitHubCommitDetailResponse {
+  sha?: string;
+  html_url?: string;
+  commit?: { message?: string; author?: { name?: string } };
+  author?: { login?: string };
+  stats?: { additions?: number; deletions?: number };
+  files?: Array<{ filename?: string }>;
+}
+
+interface GitHubIssueResponse {
+  number: number;
+  title?: string;
+  body?: string | null;
+  state?: string;
+  user?: { login?: string };
+  labels?: Array<{ name?: string }>;
+  html_url?: string;
+}
+
+function cleanGitHubMarkdownBody(raw: string | null | undefined): string {
+  if (!raw) return "";
+  return raw
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
+    .slice(0, 2500);
+}
+
+export async function fetchGitHubActivityContext(
+  target: Exclude<GitHubTarget, { kind: "repo" }>,
+  fetchPreviewImage: (candidateUrl: string, baseUrl: string) => Promise<string | null>
+): Promise<UrlContext | null> {
+  const repoApiBase = `${GITHUB_API_BASE}/repos/${encodeURIComponent(target.owner)}/${encodeURIComponent(target.repo)}`;
+  const fullName = `${target.owner}/${target.repo}`;
+  const ogFallback = `https://opengraph.githubassets.com/1/${target.owner}/${target.repo}`;
+
+  if (target.kind === "pr") {
+    const [prData, filesRaw, previewImageDataUrl] = await Promise.all([
+      fetchGitHubJson<GitHubPullResponse>(`${repoApiBase}/pulls/${target.number}`),
+      fetchGitHubJson<GitHubPullFileResponse[]>(
+        `${repoApiBase}/pulls/${target.number}/files?per_page=25`
+      ),
+      fetchPreviewImage(ogFallback, `https://github.com/${fullName}/pull/${target.number}`),
+    ]);
+    if (!prData?.title) return null;
+
+    const changedFiles = Array.isArray(filesRaw)
+      ? filesRaw.map((f) => f.filename || "").filter(Boolean).slice(0, 25)
+      : [];
+    const activityBreakdown: GitHubActivityBreakdown = {
+      kind: "pr",
+      owner: target.owner,
+      repo: target.repo,
+      fullName,
+      number: prData.number,
+      title: prData.title.trim(),
+      state: prData.merged_at ? "merged" : prData.state || "open",
+      author: prData.user?.login || undefined,
+      bodyExcerpt: cleanGitHubMarkdownBody(prData.body),
+      additions: prData.additions ?? 0,
+      deletions: prData.deletions ?? 0,
+      changedFilesCount: prData.changed_files ?? changedFiles.length,
+      changedFiles,
+      labels: (prData.labels ?? []).map((l) => l.name || "").filter(Boolean).slice(0, 6),
+    };
+
+    return {
+      url: prData.html_url || `https://github.com/${fullName}/pull/${target.number}`,
+      title: `PR #${activityBreakdown.number}: ${activityBreakdown.title}`,
+      description: activityBreakdown.bodyExcerpt.slice(0, 280),
+      headings: changedFiles.slice(0, 6),
+      bodyExcerpt: activityBreakdown.bodyExcerpt.slice(0, 1200) || undefined,
+      limitedContext: false,
+      previewImageDataUrl,
+      activityBreakdown,
+    };
+  }
+
+  if (target.kind === "commit") {
+    const [commitData, previewImageDataUrl] = await Promise.all([
+      fetchGitHubJson<GitHubCommitDetailResponse>(
+        `${repoApiBase}/commits/${encodeURIComponent(target.sha)}`
+      ),
+      fetchPreviewImage(ogFallback, `https://github.com/${fullName}/commit/${target.sha}`),
+    ]);
+    if (!commitData?.commit?.message) return null;
+
+    const lines = commitData.commit.message.split(/\r?\n/);
+    const title = (lines[0] || "Commit update").trim();
+    const rest = cleanGitHubMarkdownBody(lines.slice(1).join("\n"));
+    const changedFiles = Array.isArray(commitData.files)
+      ? commitData.files.map((f) => f.filename || "").filter(Boolean).slice(0, 25)
+      : [];
+    const shortSha = (commitData.sha || target.sha).slice(0, 7);
+
+    const activityBreakdown: GitHubActivityBreakdown = {
+      kind: "commit",
+      owner: target.owner,
+      repo: target.repo,
+      fullName,
+      sha: shortSha,
+      title,
+      author: commitData.author?.login || commitData.commit.author?.name || undefined,
+      bodyExcerpt: rest,
+      additions: commitData.stats?.additions ?? 0,
+      deletions: commitData.stats?.deletions ?? 0,
+      changedFilesCount: changedFiles.length,
+      changedFiles,
+    };
+
+    return {
+      url: commitData.html_url || `https://github.com/${fullName}/commit/${shortSha}`,
+      title: `${fullName}@${shortSha}: ${title}`,
+      description: rest.slice(0, 280) || title,
+      headings: changedFiles.slice(0, 6),
+      bodyExcerpt: rest.slice(0, 1200) || title,
+      limitedContext: false,
+      previewImageDataUrl,
+      activityBreakdown,
+    };
+  }
+
+  const [issueData, previewImageDataUrl] = await Promise.all([
+    fetchGitHubJson<GitHubIssueResponse>(`${repoApiBase}/issues/${target.number}`),
+    fetchPreviewImage(ogFallback, `https://github.com/${fullName}/issues/${target.number}`),
+  ]);
+  if (!issueData?.title) return null;
+
+  const activityBreakdown: GitHubActivityBreakdown = {
+    kind: "issue",
+    owner: target.owner,
+    repo: target.repo,
+    fullName,
+    number: issueData.number,
+    title: issueData.title.trim(),
+    state: issueData.state || "open",
+    author: issueData.user?.login || undefined,
+    bodyExcerpt: cleanGitHubMarkdownBody(issueData.body),
+    changedFiles: [],
+    labels: (issueData.labels ?? []).map((l) => l.name || "").filter(Boolean).slice(0, 6),
+  };
+
+  return {
+    url: issueData.html_url || `https://github.com/${fullName}/issues/${target.number}`,
+    title: `Issue #${activityBreakdown.number}: ${activityBreakdown.title}`,
+    description: activityBreakdown.bodyExcerpt.slice(0, 280),
+    headings: activityBreakdown.labels ?? [],
+    bodyExcerpt: activityBreakdown.bodyExcerpt.slice(0, 1200) || undefined,
+    limitedContext: false,
+    previewImageDataUrl,
+    activityBreakdown,
   };
 }

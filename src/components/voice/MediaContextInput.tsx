@@ -230,6 +230,7 @@ export function RepoUrlPanel({
   };
 
   const repo = urlContext?.repoBreakdown ?? null;
+  const activity = urlContext?.activityBreakdown ?? null;
 
   return (
     <div className="flex flex-col gap-3.5">
@@ -237,7 +238,7 @@ export function RepoUrlPanel({
         <Input
           value={urlInput}
           onChange={(e) => setUrlInput(e.target.value)}
-          placeholder="github.com/owner/repo or app URL"
+          placeholder="GitHub repo / PR / commit / issue, or article URL"
           disabled={isFetchingUrl}
           className="flex-1 bg-muted/25 text-xs"
         />
@@ -286,6 +287,14 @@ export function RepoUrlPanel({
                       Codebase
                     </Badge>
                   )}
+                  {activity && (
+                    <Badge variant="emerald" className="font-mono text-[10px] uppercase">
+                      <GitBranch className="h-2.5 w-2.5" />
+                      {activity.kind}
+                      {activity.number ? ` #${activity.number}` : ""}
+                      {activity.sha ? ` ${activity.sha}` : ""}
+                    </Badge>
+                  )}
                   <p className="truncate text-xs font-semibold text-foreground">
                     {urlContext.title}
                   </p>
@@ -294,7 +303,7 @@ export function RepoUrlPanel({
                   <p className="line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
                     {urlContext.description}
                   </p>
-                ) : !repo && !urlContext.limitedContext && urlContext.bodyExcerpt ? (
+                ) : !repo && !activity && !urlContext.limitedContext && urlContext.bodyExcerpt ? (
                   <p className="line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
                     {urlContext.bodyExcerpt}
                   </p>
@@ -326,6 +335,42 @@ export function RepoUrlPanel({
                       "Paste its public GitHub repo URL, record a quick voice note, or add 1–2 sentences in Cleaned Idea so drafts stay accurate."}
                   </p>
                 </div>
+              </div>
+            )}
+
+            {activity && (
+              <div className="space-y-2.5 border-t border-border pt-2.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {activity.state && (
+                    <Badge variant={activity.state === "merged" ? "emerald" : "outline"} className="font-mono text-[10px]">
+                      {activity.state}
+                    </Badge>
+                  )}
+                  {(typeof activity.additions === "number" || typeof activity.deletions === "number") && (
+                    <Badge variant="outline" className="font-mono text-[10px]">
+                      +{activity.additions ?? 0} / -{activity.deletions ?? 0}
+                    </Badge>
+                  )}
+                  {activity.changedFiles.length > 0 && (
+                    <Badge variant="outline" className="font-mono text-[10px]">
+                      {activity.changedFilesCount ?? activity.changedFiles.length} files
+                    </Badge>
+                  )}
+                </div>
+                <Button
+                  size="sm"
+                  onClick={() => void onBreakdownRepo()}
+                  disabled={isBreakingDownRepo}
+                >
+                  {isBreakingDownRepo ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {isBreakingDownRepo ? "Analyzing..." : `Break down ${activity.kind.toUpperCase()} into Idea`}
+                  </span>
+                </Button>
               </div>
             )}
 
@@ -434,7 +479,40 @@ export function ScreenshotsPanel({
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = React.useState(false);
   const [isProcessing, setIsProcessing] = React.useState(false);
+  const [captioningId, setCaptioningId] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+
+  const handleAutoCaption = async (item: MediaAttachment) => {
+    setError(null);
+    setCaptioningId(item.id);
+    try {
+      const response = await fetch("/api/token-factory", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "caption",
+          imageDataUrl: item.dataUrl,
+          contextHint: item.name,
+        }),
+      });
+      const payload = (await response.json().catch(() => null)) as {
+        caption?: string;
+        error?: string;
+      } | null;
+      if (!response.ok || !payload?.caption) {
+        throw new Error(payload?.error || `Auto-caption failed (${response.status}).`);
+      }
+      onMediaChange(
+        mediaAttachments.map((m) =>
+          m.id === item.id ? { ...m, caption: payload.caption! } : m
+        )
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not caption screenshot.");
+    } finally {
+      setCaptioningId(null);
+    }
+  };
 
   const handleFiles = async (files: File[]) => {
     setError(null);
@@ -542,7 +620,7 @@ export function ScreenshotsPanel({
                   <X className="h-3.5 w-3.5" />
                 </button>
               </div>
-              <div className="p-1.5">
+              <div className="flex items-center gap-1 p-1.5">
                 <Input
                   value={item.caption}
                   onChange={(e) =>
@@ -553,8 +631,22 @@ export function ScreenshotsPanel({
                     )
                   }
                   placeholder="Optional caption"
-                  className="h-7 bg-card px-2 text-[11px]"
+                  className="h-7 flex-1 bg-card px-2 text-[11px]"
                 />
+                <button
+                  type="button"
+                  onClick={() => void handleAutoCaption(item)}
+                  disabled={captioningId === item.id}
+                  title="Auto-caption screenshot via Token Factory (Gemma 4)"
+                  aria-label="Auto-caption screenshot"
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-card text-primary transition-colors hover:bg-muted disabled:opacity-50 cursor-pointer"
+                >
+                  {captioningId === item.id ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-3 w-3" />
+                  )}
+                </button>
               </div>
             </div>
           ))}

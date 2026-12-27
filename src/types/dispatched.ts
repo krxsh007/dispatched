@@ -1,5 +1,9 @@
 export type PlatformKey = "x" | "reddit" | "linkedin" | "instagram";
 
+export type PostIntent = "build" | "til" | "pr" | "take";
+
+export type TokenFactoryModel = "gemma4" | "qwen38-27b" | "deepseekv4.1-flash-1017";
+
 export type DictateMode = "transcribe" | "codemix" | "translit";
 
 export interface DictateResult {
@@ -39,6 +43,30 @@ export interface RepoBreakdown {
   readmeExcerpt: string;
 }
 
+export interface GitHubActivityBreakdown {
+  kind: "pr" | "commit" | "issue";
+  owner: string;
+  repo: string;
+  fullName: string;
+  number?: number;
+  sha?: string;
+  title: string;
+  state?: string;
+  author?: string;
+  bodyExcerpt: string;
+  additions?: number;
+  deletions?: number;
+  changedFilesCount?: number;
+  changedFiles: string[];
+  labels?: string[];
+}
+
+export interface VoiceAgentTurn {
+  role: "assistant" | "user";
+  text: string;
+  createdAt: string;
+}
+
 export interface UrlContext {
   url: string;
   title: string;
@@ -49,6 +77,7 @@ export interface UrlContext {
   contextNotice?: string;
   previewImageDataUrl: string | null;
   repoBreakdown?: RepoBreakdown | null;
+  activityBreakdown?: GitHubActivityBreakdown | null;
 }
 
 export interface VoiceProfile {
@@ -176,6 +205,7 @@ export interface TranslationResult {
 
 export interface DraftSession {
   id: string;
+  postIntent?: PostIntent;
   cleanedIdea: string;
   rawTranscript: string;
   lastDictate: DictateResult | null;

@@ -18,6 +18,7 @@ import type {
   MediaAttachment,
   PlatformDrafts,
   PlatformKey,
+  PostIntent,
   RedditDraft,
   UrlContext,
   XDraft,
@@ -189,6 +190,7 @@ export async function generatePlatformDrafts(input: {
   mediaAttachments?: MediaAttachment[];
   styleSample?: string;
   prismFlags?: string[];
+  postIntent?: PostIntent;
 }): Promise<PlatformDrafts> {
   const messages = buildDraftsMessages(input);
   const { content, model } = await callSarvam105B(messages, {

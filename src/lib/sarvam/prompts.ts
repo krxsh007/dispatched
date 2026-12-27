@@ -1,6 +1,7 @@
 import type {
   MediaAttachment,
   PlatformKey,
+  PostIntent,
   UrlContext,
 } from "@/types/dispatched";
 
@@ -8,6 +9,29 @@ export interface ChatMessage {
   role: "system" | "user" | "assistant";
   content: string;
 }
+
+const POST_INTENT_GUIDES: Record<PostIntent, { label: string; guide: string }> = {
+  build: {
+    label: "Build / Ship",
+    guide:
+      "Focus on what the project or feature does, how it works under the hood, and how it helps the user.",
+  },
+  til: {
+    label: "TIL / Learning",
+    guide:
+      "Frame as a crisp 'Today I learned' / concept breakdown: what clicked, the mental model or concrete example from the source, and why it helps other developers.",
+  },
+  pr: {
+    label: "Merged PR / Bug Fix",
+    guide:
+      "Frame around the merged change or bug fix: the problem or symptom, the exact fix/code change visible in the source, and the concrete improvement for users or maintainability.",
+  },
+  take: {
+    label: "Tech Take / Breakdown",
+    guide:
+      "Frame as a sharp, grounded engineering observation or breakdown backed directly by specifics in the source — zero hot-take clickbait.",
+  },
+};
 
 const EDITORIAL_RULES = `You are the editor of Dispatched, a minimal publishing desk for builders and creators.
 
@@ -36,7 +60,26 @@ export function formatSourceContext(input: {
       `Title: ${u.title}`,
     ];
     if (u.description) lines.push(`Description: ${u.description}`);
-    if (u.repoBreakdown) {
+    if (u.activityBreakdown) {
+      const a = u.activityBreakdown;
+      lines.push(
+        `GitHub ${a.kind.toUpperCase()}: ${a.fullName}${a.number ? ` #${a.number}` : ""}${a.sha ? ` @${a.sha}` : ""}`
+      );
+      if (a.state) lines.push(`State: ${a.state}`);
+      if (a.author) lines.push(`Author: ${a.author}`);
+      if (a.labels && a.labels.length > 0) lines.push(`Labels: ${a.labels.join(", ")}`);
+      if (typeof a.additions === "number" || typeof a.deletions === "number") {
+        lines.push(
+          `Diff stats: +${a.additions ?? 0} / -${a.deletions ?? 0} across ${a.changedFilesCount ?? a.changedFiles.length} files`
+        );
+      }
+      if (a.changedFiles.length > 0) {
+        lines.push(`Changed files:\n- ${a.changedFiles.slice(0, 20).join("\n- ")}`);
+      }
+      if (a.bodyExcerpt) {
+        lines.push(`Description:\n${a.bodyExcerpt.slice(0, 2000)}`);
+      }
+    } else if (u.repoBreakdown) {
       const r = u.repoBreakdown;
       if (r.homepage) lines.push(`Live Homepage: ${r.homepage}`);
       if (r.topics.length > 0) lines.push(`Topics: ${r.topics.join(", ")}`);
@@ -91,8 +134,10 @@ export function buildDraftsMessages(input: {
   mediaAttachments?: MediaAttachment[];
   styleSample?: string;
   prismFlags?: string[];
+  postIntent?: PostIntent;
 }): ChatMessage[] {
   const sourceBlock = formatSourceContext(input);
+  const intent = POST_INTENT_GUIDES[input.postIntent ?? "build"];
   const flagBlock =
     input.prismFlags && input.prismFlags.length > 0
       ? `\n\n## Specific Issues to Fix\n${input.prismFlags.map((f) => `- ${f}`).join("\n")}`
@@ -109,6 +154,9 @@ export function buildDraftsMessages(input: {
     {
       role: "user",
       content: `${sourceBlock}${flagBlock}
+
+Post intent: **${intent.label}**
+Angle rule: ${intent.guide}
 
 Generate platform-native drafts across all four platforms based STRICTLY on the source above.
 ${linkRule}
@@ -200,6 +248,7 @@ Respond with ONLY this exact JSON shape:
 
 export function buildRepoBreakdownMessages(urlContext: UrlContext): ChatMessage[] {
   const sourceBlock = formatSourceContext({ urlContext });
+  const isActivity = Boolean(urlContext.activityBreakdown);
 
   return [
     { role: "system", content: EDITORIAL_RULES },
@@ -207,10 +256,17 @@ export function buildRepoBreakdownMessages(urlContext: UrlContext): ChatMessage[
       role: "user",
       content: `${sourceBlock}
 
-Write a crisp, factual 110–170 word project & codebase breakdown ready to serve as the core source note for launch posts and X threads. Cover:
+${
+  isActivity
+    ? `Write a crisp, factual 90–150 word summary of this GitHub ${urlContext.activityBreakdown?.kind.toUpperCase()} ready to serve as the core source note for tech posts and X threads. Cover:
+1. What changed or what problem was solved in one plain sentence.
+2. Which files or components were touched and how the fix works (from the diff stats, changed files, and description).
+3. Why it improves the project or helps developers.`
+    : `Write a crisp, factual 110–170 word project & codebase breakdown ready to serve as the core source note for launch posts and X threads. Cover:
 1. What the project does in one plain sentence.
 2. How it is actually built (real stack, architecture, notable routes/modules visible in the file tree and dependencies).
-3. What was recently shipped or improved (from README and recent commits, if present).
+3. What was recently shipped or improved (from README and recent commits, if present).`
+}
 
 Write in plain, grounded builder prose (no markdown headers, no bullet spam, no invented metrics).
 

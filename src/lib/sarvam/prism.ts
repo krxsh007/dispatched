@@ -48,7 +48,16 @@ function summarizeContext(urlContext?: UrlContext | null): string {
   if (!urlContext) return "";
   const parts: string[] = [`URL: ${urlContext.url}`, `Title: ${urlContext.title}`];
   if (urlContext.description) parts.push(`Description: ${urlContext.description}`);
-  if (urlContext.repoBreakdown) {
+  if (urlContext.activityBreakdown) {
+    const a = urlContext.activityBreakdown;
+    parts.push(`GitHub ${a.kind.toUpperCase()}: ${a.fullName}${a.number ? ` #${a.number}` : ""}${a.sha ? ` @${a.sha}` : ""} — ${a.title}`);
+    if (a.state) parts.push(`State: ${a.state}`);
+    if (typeof a.additions === "number" || typeof a.deletions === "number") {
+      parts.push(`Diff: +${a.additions ?? 0}/-${a.deletions ?? 0} (${a.changedFilesCount ?? a.changedFiles.length} files)`);
+    }
+    if (a.changedFiles.length > 0) parts.push(`Files: ${a.changedFiles.slice(0, 15).join(", ")}`);
+    if (a.bodyExcerpt) parts.push(`Description: ${a.bodyExcerpt.slice(0, 1200)}`);
+  } else if (urlContext.repoBreakdown) {
     const r = urlContext.repoBreakdown;
     if (r.languages.length > 0) {
       parts.push(`Languages: ${r.languages.map((l) => `${l.name} ${l.percent}%`).join(", ")}`);

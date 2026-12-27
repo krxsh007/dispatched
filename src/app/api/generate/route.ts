@@ -26,6 +26,26 @@ const repoBreakdownSchema = z.object({
   readmeExcerpt: z.string(),
 });
 
+const activityBreakdownSchema = z.object({
+  kind: z.enum(["pr", "commit", "issue"]),
+  owner: z.string(),
+  repo: z.string(),
+  fullName: z.string(),
+  number: z.number().optional(),
+  sha: z.string().optional(),
+  title: z.string(),
+  state: z.string().optional(),
+  author: z.string().optional(),
+  bodyExcerpt: z.string(),
+  additions: z.number().optional(),
+  deletions: z.number().optional(),
+  changedFilesCount: z.number().optional(),
+  changedFiles: z.array(z.string()),
+  labels: z.array(z.string()).optional(),
+});
+
+const postIntentSchema = z.enum(["build", "til", "pr", "take"]).optional();
+
 const urlContextSchema = z.object({
   url: z.string(),
   title: z.string(),
@@ -37,6 +57,7 @@ const urlContextSchema = z.object({
   // Never pass large image Data URLs to the LLM route.
   previewImageDataUrl: z.string().nullable().optional().transform(() => null),
   repoBreakdown: repoBreakdownSchema.nullable().optional(),
+  activityBreakdown: activityBreakdownSchema.nullable().optional(),
 });
 
 const mediaCaptionSchema = z.object({
@@ -54,6 +75,7 @@ const requestSchema = z.discriminatedUnion("action", [
     mediaAttachments: z.array(mediaCaptionSchema).max(6).optional(),
     styleSample: z.string().max(2500).optional(),
     prismFlags: z.array(z.string().max(300)).max(10).optional(),
+    postIntent: postIntentSchema,
   }),
   z.object({
     action: z.literal("hooks"),
@@ -105,9 +127,9 @@ export async function POST(request: Request) {
     const payload = parsed.data;
 
     if (payload.action === "breakdown") {
-      if (!payload.urlContext.repoBreakdown) {
+      if (!payload.urlContext.repoBreakdown && !payload.urlContext.activityBreakdown) {
         return NextResponse.json(
-          { error: "Fetch a public GitHub repository URL before running a codebase breakdown." },
+          { error: "Fetch a public GitHub repo, PR, commit, or issue URL before running a breakdown." },
           { status: 400 }
         );
       }
@@ -151,7 +173,7 @@ export async function POST(request: Request) {
       );
     }
 
-    if (payload.urlContext && !payload.urlContext.repoBreakdown) {
+    if (payload.urlContext && !payload.urlContext.repoBreakdown && !payload.urlContext.activityBreakdown) {
       const signalLength =
         payload.urlContext.description.trim().length +
         payload.urlContext.headings.join(" ").trim().length +
@@ -178,6 +200,7 @@ export async function POST(request: Request) {
       mediaAttachments: payload.mediaAttachments,
       styleSample: payload.styleSample,
       prismFlags: payload.prismFlags,
+      postIntent: payload.postIntent,
     });
     return NextResponse.json(drafts, { status: 200 });
   } catch (error) {

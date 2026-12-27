@@ -11,16 +11,20 @@ import {
   ExternalLink,
   Languages,
   Loader2,
+  MessageSquareText,
   RefreshCw,
   Sparkles,
+  UserCheck,
   Volume2,
   Wand2,
   X,
 } from "lucide-react";
 import { QualityGrader } from "@/components/grader/QualityGrader";
+import { CoworkDrawer } from "@/components/studio/CoworkDrawer";
 import { PlatformPreviews } from "@/components/studio/PlatformPreviews";
 import { StyleSampleInput } from "@/components/studio/StyleSampleInput";
 import { TweetThreadEditor } from "@/components/studio/TweetThreadEditor";
+import { convertAudioBlobToTrimmedWav } from "@/lib/audio/wav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -35,8 +39,10 @@ import type {
   MediaAttachment,
   PlatformDrafts,
   PlatformKey,
+  PostIntent,
   PrismGrade,
   RedditDraft,
+  TokenFactoryModel,
   TranslationResult,
   UrlContext,
   VoiceProfile,
@@ -76,6 +82,8 @@ const PLATFORM_TABS: Array<{
 ];
 
 interface PromoStudioProps {
+  postIntent: PostIntent;
+  latestAudioBlob: Blob | null;
   cleanedIdea: string;
   urlContext: UrlContext | null;
   mediaAttachments: MediaAttachment[];
@@ -92,11 +100,14 @@ interface PromoStudioProps {
   onStyleSampleChange: (sample: string) => void;
   onSaveVoiceProfile: (name: string, sample: string) => void;
   onDeleteVoiceProfile: (id: string) => void;
+  onApplyIdea?: (idea: string) => void;
   onBack: () => void;
   onNext: () => void;
 }
 
 export function PromoStudio({
+  postIntent,
+  latestAudioBlob,
   cleanedIdea,
   urlContext,
   mediaAttachments,
@@ -113,6 +124,7 @@ export function PromoStudio({
   onStyleSampleChange,
   onSaveVoiceProfile,
   onDeleteVoiceProfile,
+  onApplyIdea,
   onBack,
   onNext,
 }: PromoStudioProps) {
@@ -138,10 +150,25 @@ export function PromoStudio({
   const [audioDataUrl, setAudioDataUrl] = React.useState<string | null>(null);
   const [audioMeta, setAudioMeta] = React.useState<{ lang: string; speaker: string } | null>(null);
 
+  // Content Studio (voice cloning) state
+  const [isCloning, setIsCloning] = React.useState(false);
+
+  // Token Factory (open-weight 2nd opinion) state
+  const [tfModel, setTfModel] = React.useState<TokenFactoryModel>("gemma4");
+  const [isGettingSecondOpinion, setIsGettingSecondOpinion] = React.useState(false);
+  const [secondOpinion, setSecondOpinion] = React.useState<{
+    text: string;
+    model: string;
+  } | null>(null);
+
+  // Cowork Content Strategist drawer state
+  const [coworkOpen, setCoworkOpen] = React.useState(false);
+
   React.useEffect(() => {
     setTranslation(null);
     setAudioDataUrl(null);
     setAudioMeta(null);
+    setSecondOpinion(null);
   }, [activeTab]);
 
   const hasIdea = cleanedIdea.trim().length > 0;
@@ -199,6 +226,7 @@ export function PromoStudio({
             caption: m.caption,
           })),
           styleSample,
+          postIntent,
         }),
       });
 
@@ -335,6 +363,103 @@ export function PromoStudio({
     }
   };
 
+  const handleCloneVoice = async () => {
+    const text = (translation?.translatedText || getActiveCopyText()).trim().slice(0, 500);
+    if (!text) return;
+    setError(null);
+    setIsCloning(true);
+    try {
+      const formData = new FormData();
+      formData.append("text", text);
+      formData.append("language_code", translation?.targetLanguageCode || "en-IN");
+
+      if (latestAudioBlob) {
+        try {
+          const wavFile = await convertAudioBlobToTrimmedWav(latestAudioBlob, 11);
+          formData.append("ref_audio", wavFile, wavFile.name);
+        } catch {
+          formData.append("use_sample", "true");
+        }
+      } else {
+        formData.append("use_sample", "true");
+      }
+
+      const response = await fetch("/api/voice-clone", {
+        method: "POST",
+        body: formData,
+      });
+      const payload = (await response.json().catch(() => null)) as {
+        audioBase64?: string;
+        mimeType?: string;
+        languageCode?: string;
+        error?: string;
+      } | null;
+      if (!response.ok || !payload?.audioBase64) {
+        throw new Error(payload?.error || `Voice clone failed (${response.status}).`);
+      }
+      setAudioDataUrl(
+        `data:${payload.mimeType || "audio/wav"};base64,${payload.audioBase64}`
+      );
+      setAudioMeta({
+        lang: payload.languageCode || "en-IN",
+        speaker: latestAudioBlob ? "My Voice (Content Studio)" : "Sample Clone (Content Studio)",
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not clone voice.");
+    } finally {
+      setIsCloning(false);
+    }
+  };
+
+  const handleSecondOpinion = async () => {
+    const current = getActiveCopyText().trim();
+    if (!current) return;
+    setError(null);
+    setIsGettingSecondOpinion(true);
+    try {
+      const response = await fetch("/api/token-factory", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "second-opinion",
+          model: tfModel,
+          platform: activeTab,
+          currentDraft: current,
+          cleanedIdea,
+          postIntent,
+        }),
+      });
+      const payload = (await response.json().catch(() => null)) as {
+        text?: string;
+        model?: string;
+        error?: string;
+      } | null;
+      if (!response.ok || !payload?.text) {
+        throw new Error(payload?.error || `Token Factory failed (${response.status}).`);
+      }
+      setSecondOpinion({ text: payload.text, model: payload.model || tfModel });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not fetch second opinion.");
+    } finally {
+      setIsGettingSecondOpinion(false);
+    }
+  };
+
+  const applySecondOpinion = () => {
+    if (!drafts || !secondOpinion) return;
+    const text = secondOpinion.text.trim();
+    if (activeTab === "x") {
+      onDraftsChange({ ...drafts, x: { ...drafts.x, single: text.slice(0, 280) } });
+    } else if (activeTab === "reddit") {
+      onDraftsChange({ ...drafts, reddit: { ...drafts.reddit, body: text } });
+    } else if (activeTab === "linkedin") {
+      onDraftsChange({ ...drafts, linkedin: { post: text } });
+    } else {
+      onDraftsChange({ ...drafts, instagram: { ...drafts.instagram, caption: text } });
+    }
+    setSecondOpinion(null);
+  };
+
   const handleOpenComposer = async () => {
     if (!drafts) return;
     if (activeTab === "x") {
@@ -466,6 +591,15 @@ export function PromoStudio({
 
         <div className="flex flex-wrap items-center gap-2">
           <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setCoworkOpen(true)}
+            title="Plan post angles or a series with Sarvam Cowork"
+          >
+            <MessageSquareText className="h-3.5 w-3.5 text-primary" />
+            <span>Strategist</span>
+          </Button>
+          <Button
             variant="outline"
             size="sm"
             onClick={() => void handleGenerate()}
@@ -588,7 +722,7 @@ export function PromoStudio({
                 size="sm"
                 variant="outline"
                 onClick={() => void handleListen()}
-                disabled={isSynthesizing}
+                disabled={isSynthesizing || isCloning}
                 title="Hear your draft read aloud with Bulbul v3"
               >
                 {isSynthesizing ? (
@@ -598,6 +732,45 @@ export function PromoStudio({
                 )}
                 <span>Listen</span>
               </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void handleCloneVoice()}
+                disabled={isCloning || isSynthesizing}
+                title={
+                  latestAudioBlob
+                    ? "Hear draft in your cloned voice (Content Studio)"
+                    : "Hear draft via Content Studio sample voice clone"
+                }
+              >
+                {isCloning ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <UserCheck className="h-3.5 w-3.5 text-primary" />
+                )}
+                <span>My Voice</span>
+              </Button>
+
+              <div className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2 py-1 shadow-[var(--shadow-sm)]">
+                <select
+                  aria-label="Open-weight Token Factory model"
+                  value={tfModel}
+                  onChange={(e) => setTfModel(e.target.value as TokenFactoryModel)}
+                  className="bg-transparent text-xs font-medium text-foreground focus:outline-none cursor-pointer"
+                >
+                  <option value="gemma4" className="bg-card text-foreground">Gemma 4</option>
+                  <option value="qwen38-27b" className="bg-card text-foreground">Qwen 38</option>
+                  <option value="deepseekv4.1-flash-1017" className="bg-card text-foreground">DeepSeek v4.1</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={() => void handleSecondOpinion()}
+                  disabled={isGettingSecondOpinion}
+                  className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground transition-colors hover:bg-muted/70 cursor-pointer disabled:opacity-50"
+                >
+                  {isGettingSecondOpinion ? "..." : "Alt"}
+                </button>
+              </div>
 
               <div className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2 py-1 shadow-[var(--shadow-sm)]">
                 <Languages className="h-3.5 w-3.5 text-info" />
@@ -652,11 +825,11 @@ export function PromoStudio({
             </div>
           </div>
 
-          {/* Bulbul v3 Audio Ear-Test Player */}
+          {/* Audio Ear-Test / Content Studio Voice Clone Player */}
           {audioDataUrl && (
             <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-muted px-4 py-3 shadow-[var(--shadow-sm)]">
               <Badge variant="emerald" className="font-mono text-[10px]">
-                Bulbul v3 · {audioMeta?.lang}
+                {audioMeta?.speaker || "Bulbul v3"} · {audioMeta?.lang}
               </Badge>
               <audio controls src={audioDataUrl} className="h-9 flex-1 min-w-[200px]" />
               <a
@@ -675,6 +848,38 @@ export function PromoStudio({
               >
                 <X className="h-3.5 w-3.5" />
               </button>
+            </div>
+          )}
+
+          {/* Token Factory Second Opinion Card */}
+          {secondOpinion && (
+            <div className="space-y-2.5 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-sm)]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Badge variant="cobalt" className="font-mono text-[10px]">
+                    Token Factory · {secondOpinion.model}
+                  </Badge>
+                  <span className="text-xs font-semibold text-foreground">
+                    Alternate take
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Button size="sm" onClick={applySecondOpinion}>
+                    Use this
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => setSecondOpinion(null)}
+                    aria-label="Dismiss alternate take"
+                    className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+              <p className="whitespace-pre-wrap text-xs leading-relaxed text-foreground">
+                {secondOpinion.text}
+              </p>
             </div>
           )}
 
@@ -937,6 +1142,14 @@ export function PromoStudio({
           </div>
         </div>
       )}
+      <CoworkDrawer
+        open={coworkOpen}
+        postIntent={postIntent}
+        cleanedIdea={cleanedIdea}
+        urlContext={urlContext}
+        onClose={() => setCoworkOpen(false)}
+        onUseAsIdea={onApplyIdea}
+      />
     </div>
   );
 }

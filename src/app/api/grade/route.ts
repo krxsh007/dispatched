@@ -20,6 +20,24 @@ const repoBreakdownSchema = z.object({
   readmeExcerpt: z.string(),
 });
 
+const activityBreakdownSchema = z.object({
+  kind: z.enum(["pr", "commit", "issue"]),
+  owner: z.string(),
+  repo: z.string(),
+  fullName: z.string(),
+  number: z.number().optional(),
+  sha: z.string().optional(),
+  title: z.string(),
+  state: z.string().optional(),
+  author: z.string().optional(),
+  bodyExcerpt: z.string(),
+  additions: z.number().optional(),
+  deletions: z.number().optional(),
+  changedFilesCount: z.number().optional(),
+  changedFiles: z.array(z.string()),
+  labels: z.array(z.string()).optional(),
+});
+
 const urlContextSchema = z.object({
   url: z.string(),
   title: z.string(),
@@ -30,6 +48,7 @@ const urlContextSchema = z.object({
   contextNotice: z.string().max(500).optional(),
   previewImageDataUrl: z.string().nullable().optional().transform(() => null),
   repoBreakdown: repoBreakdownSchema.nullable().optional(),
+  activityBreakdown: activityBreakdownSchema.nullable().optional(),
 });
 
 const gradeRequestSchema = z.object({

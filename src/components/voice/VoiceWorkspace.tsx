@@ -7,6 +7,7 @@ import {
   GitBranch,
   ImagePlus,
   Loader2,
+  MessageCircle,
   Mic,
   Sparkles,
   Upload,
@@ -25,6 +26,7 @@ import {
   processScreenshotFiles,
 } from "@/components/voice/MediaContextInput";
 import { TranscriptEditor } from "@/components/voice/TranscriptEditor";
+import { VoiceAgentPanel } from "@/components/voice/VoiceAgentPanel";
 import { VoiceRecorder } from "@/components/voice/VoiceRecorder";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -59,6 +61,7 @@ import type {
   MediaAttachment,
   PlatformDrafts,
   PlatformKey,
+  PostIntent,
   PrismGrade,
   UrlContext,
   VoiceProfile,
@@ -70,6 +73,13 @@ const MODE_OPTIONS: Array<{ value: DictateMode; label: string }> = [
   { value: "transcribe", label: "Clean" },
   { value: "codemix", label: "Code-mix" },
   { value: "translit", label: "Romanized" },
+];
+
+const POST_INTENT_OPTIONS: Array<{ value: PostIntent; label: string }> = [
+  { value: "build", label: "Build / Ship" },
+  { value: "til", label: "TIL / Learning" },
+  { value: "pr", label: "Merged PR" },
+  { value: "take", label: "Tech Take" },
 ];
 
 const BANNER_CONFIG: Record<
@@ -85,7 +95,8 @@ const BANNER_CONFIG: Record<
     eyebrow: "Step 01 · Capture",
     lead: "Speak it rough.",
     accent: "Ship it sharp.",
-    subtitle: "30-second voice notes, public GitHub repos & pasted screenshots—all in one place.",
+    subtitle:
+      "Voice notes, GitHub repos or PRs, learning notes & screenshots—for anything you build or learn in tech.",
   },
   studio: {
     eyebrow: "Step 02 · Studio",
@@ -117,6 +128,8 @@ export function VoiceWorkspace() {
   const [history, setHistory] = React.useState<DraftSession[]>([]);
   const [historyOpen, setHistoryOpen] = React.useState(false);
   const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
+  const [voiceAgentOpen, setVoiceAgentOpen] = React.useState(false);
+  const [latestAudioBlob, setLatestAudioBlob] = React.useState<Blob | null>(null);
   const [voiceProfiles, setVoiceProfiles] = React.useState<VoiceProfile[]>(
     BUILT_IN_VOICE_PROFILES
   );
@@ -207,6 +220,7 @@ export function VoiceWorkspace() {
   const handleTranscribe = React.useCallback(
     async (file: File) => {
       setError(null);
+      setLatestAudioBlob(file);
       setIsProcessing(true);
       try {
         const formData = new FormData();
@@ -285,7 +299,7 @@ export function VoiceWorkspace() {
   const handleClearPosts = () => setAnalyticsPosts([]);
 
   const handleBreakdownRepo = async () => {
-    if (!session.urlContext?.repoBreakdown) return;
+    if (!session.urlContext?.repoBreakdown && !session.urlContext?.activityBreakdown) return;
     setError(null);
     setIsBreakingDownRepo(true);
     try {
@@ -331,6 +345,7 @@ export function VoiceWorkspace() {
   const isThinUrlOnly =
     Boolean(session.urlContext) &&
     !session.urlContext?.repoBreakdown &&
+    !session.urlContext?.activityBreakdown &&
     Boolean(session.urlContext?.limitedContext) &&
     session.cleanedIdea.trim().length < 20 &&
     captionChars < 20;
@@ -369,6 +384,7 @@ export function VoiceWorkspace() {
             caption: m.caption,
           })),
           styleSample: session.styleSample,
+          postIntent: session.postIntent ?? "build",
         }),
       });
 
@@ -646,6 +662,17 @@ export function VoiceWorkspace() {
         onClose={() => setShortcutsOpen(false)}
       />
 
+      <VoiceAgentPanel
+        open={voiceAgentOpen}
+        postIntent={session.postIntent ?? "build"}
+        languageCode={voiceLang}
+        onClose={() => setVoiceAgentOpen(false)}
+        onApplyIdea={(idea) => {
+          setError(null);
+          handleIdeaChange(idea);
+        }}
+      />
+
       {/* Calm Editorial Stage Header */}
       <section className="mx-auto w-full max-w-6xl px-4 pb-2 pt-8 sm:px-6 sm:pt-10">
         <p className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
@@ -656,6 +683,34 @@ export function VoiceWorkspace() {
           {banner.lead} <em className="italic text-primary">{banner.accent}</em>
         </h1>
         <p className="mt-2 max-w-xl text-sm text-muted-foreground">{banner.subtitle}</p>
+        {activeStage === "capture" && (
+          <div className="mt-4 inline-flex flex-wrap items-center gap-1 rounded-full border border-border bg-muted/60 p-1">
+            {POST_INTENT_OPTIONS.map((opt) => {
+              const active = (session.postIntent ?? "build") === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() =>
+                    setSession((prev) => ({
+                      ...prev,
+                      postIntent: opt.value,
+                      updatedAt: new Date().toISOString(),
+                    }))
+                  }
+                  className={cn(
+                    "rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer",
+                    active
+                      ? "bg-card text-foreground shadow-[var(--shadow-sm)]"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 pb-12 pt-5 sm:px-6 sm:pt-6">
@@ -847,6 +902,15 @@ export function VoiceWorkspace() {
                           </option>
                         ))}
                       </select>
+                      <button
+                        type="button"
+                        onClick={() => setVoiceAgentOpen(true)}
+                        title="Talk through your idea with a Sarvam Voice Agent interviewer"
+                        className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-0.5 text-[11px] font-medium text-foreground transition-colors hover:bg-muted cursor-pointer"
+                      >
+                        <MessageCircle className="h-3 w-3 text-primary" />
+                        <span>Talk it out</span>
+                      </button>
                     </div>
 
                     {captureTab === "record" ? (
@@ -950,6 +1014,8 @@ export function VoiceWorkspace() {
         {/* STAGE 2: DEDICATED PROMO STUDIO */}
         {activeStage === "studio" && (
           <PromoStudio
+            postIntent={session.postIntent ?? "build"}
+            latestAudioBlob={latestAudioBlob}
             cleanedIdea={session.cleanedIdea}
             urlContext={session.urlContext}
             mediaAttachments={session.mediaAttachments}
@@ -966,6 +1032,10 @@ export function VoiceWorkspace() {
             onStyleSampleChange={handleStyleSampleChange}
             onSaveVoiceProfile={handleSaveVoiceProfile}
             onDeleteVoiceProfile={handleDeleteVoiceProfile}
+            onApplyIdea={(idea) => {
+              handleIdeaChange(idea);
+              setActiveStage("capture");
+            }}
             onBack={() => setActiveStage("capture")}
             onNext={() => setActiveStage("cards")}
           />
