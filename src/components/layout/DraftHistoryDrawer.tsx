@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Clock, GitBranch, Mic, Plus, ShieldCheck, Trash2, X } from "lucide-react";
+import { Clock, Download, GitBranch, Mic, Plus, ShieldCheck, Trash2, Upload, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -15,6 +15,8 @@ interface DraftHistoryDrawerProps {
   onNewDraft: () => void;
   onSelectDraft: (draft: DraftSession) => void;
   onDeleteDraft: (id: string) => void;
+  onExportBackup?: () => void;
+  onImportBackup?: (rawJson: string) => { ok: boolean; message: string };
 }
 
 function formatRelative(iso: string): string {
@@ -48,15 +50,35 @@ export function DraftHistoryDrawer({
   onNewDraft,
   onSelectDraft,
   onDeleteDraft,
+  onExportBackup,
+  onImportBackup,
 }: DraftHistoryDrawerProps) {
+  const backupInputRef = React.useRef<HTMLInputElement | null>(null);
+  const [backupStatus, setBackupStatus] = React.useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
+
   React.useEffect(() => {
     if (!open) return;
+    setBackupStatus(null);
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
   }, [open, onClose]);
+
+  const handleImportFile = async (file: File) => {
+    if (!onImportBackup) return;
+    try {
+      const raw = await file.text();
+      const result = onImportBackup(raw);
+      setBackupStatus(result);
+    } catch {
+      setBackupStatus({ ok: false, message: `Could not read "${file.name}".` });
+    }
+  };
 
   if (!open) return null;
 
@@ -177,6 +199,64 @@ export function DraftHistoryDrawer({
             })
           )}
         </div>
+
+        {(onExportBackup || onImportBackup) && (
+          <div className="space-y-2 border-t border-border bg-muted/30 p-4">
+            <p className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+              Workspace Backup (.json)
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {onExportBackup && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    onExportBackup();
+                    setBackupStatus({ ok: true, message: "Backup exported." });
+                  }}
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Export</span>
+                </Button>
+              )}
+              {onImportBackup && (
+                <>
+                  <input
+                    ref={backupInputRef}
+                    type="file"
+                    accept="application/json,.json"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void handleImportFile(file);
+                      e.target.value = "";
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => backupInputRef.current?.click()}
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    <span>Import</span>
+                  </Button>
+                </>
+              )}
+            </div>
+            {backupStatus && (
+              <p
+                className={cn(
+                  "text-[11px] font-medium",
+                  backupStatus.ok ? "text-success" : "text-danger"
+                )}
+              >
+                {backupStatus.message}
+              </p>
+            )}
+          </div>
+        )}
       </aside>
     </div>
   );

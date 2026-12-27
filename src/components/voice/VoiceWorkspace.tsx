@@ -15,6 +15,7 @@ import { AnalyticsWorkspace } from "@/components/analytics/AnalyticsWorkspace";
 import { CardStudio } from "@/components/cards/CardStudio";
 import { DraftHistoryDrawer } from "@/components/layout/DraftHistoryDrawer";
 import { Header, type StudioStage } from "@/components/layout/Header";
+import { ShortcutsModal } from "@/components/layout/ShortcutsModal";
 import { PromoStudio } from "@/components/studio/PromoStudio";
 import { AudioUploader } from "@/components/voice/AudioUploader";
 import {
@@ -30,6 +31,11 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { extractTopPerformingTopics } from "@/lib/analytics/heatmap";
 import { SUPPORTED_LANGUAGES } from "@/lib/sarvam/languages";
 import {
+  createWorkspaceBackupJson,
+  downloadWorkspaceBackup,
+  parseWorkspaceBackupJson,
+} from "@/lib/storage/backup";
+import {
   BUILT_IN_VOICE_PROFILES,
   createEmptySession,
   deleteDraftFromHistory,
@@ -40,6 +46,7 @@ import {
   resetDraftSession,
   saveAnalyticsPosts,
   saveCustomVoiceProfiles,
+  saveDraftHistory,
   saveDraftSession,
   upsertDraftInHistory,
 } from "@/lib/storage/drafts";
@@ -109,6 +116,7 @@ export function VoiceWorkspace() {
   const [analyticsPosts, setAnalyticsPosts] = React.useState<AnalyticsPost[]>([]);
   const [history, setHistory] = React.useState<DraftSession[]>([]);
   const [historyOpen, setHistoryOpen] = React.useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
   const [voiceProfiles, setVoiceProfiles] = React.useState<VoiceProfile[]>(
     BUILT_IN_VOICE_PROFILES
   );
@@ -519,6 +527,92 @@ export function VoiceWorkspace() {
     setError(null);
   };
 
+  const handleExportBackup = () => {
+    const json = createWorkspaceBackupJson({
+      session,
+      history,
+      customVoiceProfiles: voiceProfiles,
+      analyticsPosts,
+    });
+    downloadWorkspaceBackup(json);
+  };
+
+  const handleImportBackup = (rawJson: string): { ok: boolean; message: string } => {
+    const result = parseWorkspaceBackupJson(rawJson);
+    if (!result.ok) {
+      return { ok: false, message: result.error };
+    }
+    const { data } = result;
+    const restoredProfiles = [...BUILT_IN_VOICE_PROFILES, ...data.customVoiceProfiles];
+    const savedHistory = saveDraftHistory(data.history);
+    saveDraftSession(data.session);
+    saveCustomVoiceProfiles(restoredProfiles);
+    saveAnalyticsPosts(data.analyticsPosts);
+    setSession(data.session);
+    setHistory(savedHistory);
+    setVoiceProfiles(restoredProfiles);
+    setAnalyticsPosts(data.analyticsPosts);
+    setSavedAt(data.session.updatedAt);
+    setError(null);
+    return {
+      ok: true,
+      message: `Restored ${savedHistory.length} drafts & ${data.analyticsPosts.length} analytics posts.`,
+    };
+  };
+
+  React.useEffect(() => {
+    const stageMap: Record<string, StudioStage> = {
+      "1": "capture",
+      "2": "studio",
+      "3": "cards",
+      "4": "timing",
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setShortcutsOpen(false);
+        setHistoryOpen(false);
+        return;
+      }
+
+      if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+        if (activeStage === "capture" && canGenerate && !isGeneratingFromCapture) {
+          event.preventDefault();
+          void handleGenerateAndOpenStudio();
+        }
+        return;
+      }
+
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName?.toUpperCase();
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        Boolean(target?.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (event.key === "?") {
+        event.preventDefault();
+        setShortcutsOpen((prev) => !prev);
+        return;
+      }
+
+      const nextStage = stageMap[event.key];
+      if (nextStage) {
+        event.preventDefault();
+        setActiveStage(nextStage);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  });
+
   const banner = BANNER_CONFIG[activeStage];
 
   return (
@@ -532,6 +626,7 @@ export function VoiceWorkspace() {
         analyticsCount={analyticsPosts.length}
         historyCount={history.length}
         onOpenHistory={() => setHistoryOpen(true)}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
       />
 
       <DraftHistoryDrawer
@@ -542,6 +637,13 @@ export function VoiceWorkspace() {
         onNewDraft={handleNewDraft}
         onSelectDraft={handleSelectHistoryDraft}
         onDeleteDraft={handleDeleteHistoryDraft}
+        onExportBackup={handleExportBackup}
+        onImportBackup={handleImportBackup}
+      />
+
+      <ShortcutsModal
+        open={shortcutsOpen}
+        onClose={() => setShortcutsOpen(false)}
       />
 
       {/* Calm Editorial Stage Header */}

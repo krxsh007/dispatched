@@ -189,6 +189,23 @@ export function deleteDraftFromHistory(id: string): DraftSession[] {
   return next;
 }
 
+export function saveDraftHistory(items: DraftSession[]): DraftSession[] {
+  if (typeof window === "undefined") return [];
+  const normalized = items.map(normalizeSession).slice(0, MAX_HISTORY_ITEMS);
+  try {
+    window.localStorage.setItem(HISTORY_KEY, JSON.stringify(normalized));
+  } catch {
+    const compact = normalized.map(stripHeavyMedia);
+    try {
+      window.localStorage.setItem(HISTORY_KEY, JSON.stringify(compact));
+      return compact;
+    } catch {
+      return [];
+    }
+  }
+  return normalized;
+}
+
 export function loadVoiceProfiles(): VoiceProfile[] {
   if (typeof window === "undefined") {
     return BUILT_IN_VOICE_PROFILES;

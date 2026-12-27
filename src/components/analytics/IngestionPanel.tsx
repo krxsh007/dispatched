@@ -4,6 +4,7 @@ import * as React from "react";
 import {
   AlertCircle,
   Database,
+  Download,
   FileSpreadsheet,
   FileUp,
   Loader2,
@@ -211,7 +212,7 @@ export function IngestionPanel({
         )}
 
         {tab === "csv" && (
-          <div>
+          <div className="space-y-2.5">
             <input
               ref={csvInputRef}
               type="file"
@@ -236,6 +237,51 @@ export function IngestionPanel({
               )}
               <span>Upload native X or LinkedIn analytics CSV (parsed locally)</span>
             </button>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={isLoading}
+                onClick={() => {
+                  setError(null);
+                  setNotice(null);
+                  setIsLoading(true);
+                  void fetch("/samples/sample-x-analytics.csv")
+                    .then(async (res) => {
+                      if (!res.ok) throw new Error("Could not load sample CSV.");
+                      const text = await res.text();
+                      const { platform, posts: parsed } = await parseAnalyticsCsv(text, "x");
+                      if (parsed.length === 0) {
+                        throw new Error("Sample CSV contained no valid rows.");
+                      }
+                      onMergePosts(parsed);
+                      setNotice(
+                        `Loaded ${parsed.length} ${platform.toUpperCase()} rows from sample-x-analytics.csv.`
+                      );
+                    })
+                    .catch((err) => {
+                      setError(
+                        err instanceof Error ? err.message : "Could not load sample CSV."
+                      );
+                    })
+                    .finally(() => setIsLoading(false));
+                }}
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5 text-success" />
+                <span>Try sample X CSV</span>
+              </Button>
+
+              <a
+                href="/samples/sample-x-analytics.csv"
+                download
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Download sample CSV</span>
+              </a>
+            </div>
           </div>
         )}
 

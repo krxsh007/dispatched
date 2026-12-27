@@ -1,6 +1,6 @@
 "use client";
 
-import { AudioLines, Clock, FolderClock, Image as ImageIcon, Mic, PenLine } from "lucide-react";
+import { AudioLines, Clock, FolderClock, Image as ImageIcon, Keyboard, Mic, PenLine } from "lucide-react";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { cn } from "@/lib/utils";
 
@@ -15,6 +15,7 @@ interface HeaderProps {
   analyticsCount: number;
   historyCount: number;
   onOpenHistory: () => void;
+  onOpenShortcuts?: () => void;
 }
 
 const STAGES: Array<{
@@ -38,6 +39,7 @@ export function Header({
   analyticsCount,
   historyCount,
   onOpenHistory,
+  onOpenShortcuts,
 }: HeaderProps) {
   const doneMap: Record<StudioStage, boolean> = {
     capture: hasCapture,
@@ -118,6 +120,17 @@ export function Header({
               </span>
             )}
           </button>
+          {onOpenShortcuts && (
+            <button
+              type="button"
+              onClick={onOpenShortcuts}
+              aria-label="Keyboard shortcuts"
+              title="Keyboard shortcuts (?)"
+              className="hidden h-8 w-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-[var(--shadow-sm)] transition-colors hover:bg-muted hover:text-foreground hover:border-border-strong cursor-pointer sm:inline-flex"
+            >
+              <Keyboard className="h-3.5 w-3.5" />
+            </button>
+          )}
           <ThemeToggle />
         </div>
       </div>

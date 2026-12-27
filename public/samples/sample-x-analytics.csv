@@ -1,0 +1,19 @@
+Date,Tweet text,Impressions,Likes,Replies,Reposts,Bookmarks
+2026-12-07T09:15:00Z,"Split voice capture, draft generation, and pre-post grading into separate routes so nothing hits cold-start timeouts.",4820,142,21,29,64
+2026-12-08T10:30:00Z,"Short 20-second voice notes capture sharper phrasing than staring at a blank thread composer.",6150,218,34,47,91
+2026-12-09T14:20:00Z,"Switched our analytics ingestion to parse CSVs client-side with papaparse so no raw files leave the browser.",2940,68,9,14,22
+2026-12-10T09:45:00Z,"Benchmarking our pre-post scorer on 15 test drafts: grounded updates passed while unverified metrics got flagged.",7310,284,41,62,118
+2026-12-11T19:10:00Z,"Why we added a 3-tweet cap instead of 6-tweet threads: tighter beats get read all the way through.",5420,176,28,36,73
+2026-12-12T11:00:00Z,"Weekend build note: added automatic screenshot pasting with Cmd+V and object-contain framing in export cards.",3680,94,12,18,35
+2026-12-13T18:30:00Z,"Testing read-aloud previews before publishing catches clunky transitions faster than silent proofreading.",4290,121,17,24,49
+2026-12-14T09:20:00Z,"Keeping API keys strictly server-side behind Next.js route handlers takes five minutes and prevents leaks.",3890,108,15,21,44
+2026-12-15T10:15:00Z,"Added zero-clone GitHub repo parsing so builders can paste a repo link and get grounded launch copy.",8420,312,48,74,139
+2026-12-16T19:05:00Z,"Two-hour heatmap buckets reveal clearer posting windows than noisy single-hour grids on smaller datasets.",5180,164,23,31,66
+2026-12-17T09:30:00Z,"LinkedIn folds posts around 210 characters, so our preview draws the exact cut line while you edit.",6790,247,36,53,104
+2026-12-18T16:40:00Z,"Added .ics calendar exports for peak posting slots so creators can set reminders without granting OAuth access.",3240,83,11,16,38
+2026-12-19T18:20:00Z,"Comparing raw transcripts side by side with cleaned text builds trust when trimming filler words.",4560,134,19,27,52
+2026-12-21T09:10:00Z,"One ember accent, soft hairline borders, and warm neutral surfaces made our studio far calmer to write in.",7840,295,44,68,127
+2026-12-22T10:45:00Z,"Translating the same launch note into Hindi, Tamil, and Telugu from one studio opens way more reach.",6930,256,39,58,112
+2026-12-23T19:00:00Z,"For client-rendered SPAs behind login walls, a drop-in README upload keeps drafts grounded with zero tokens.",5610,189,26,41,79
+2026-12-24T09:50:00Z,"Added one-click JSON workspace backups so guest-mode users never lose saved drafts or voice profiles.",4120,115,14,22,47
+2026-12-25T11:15:00Z,"Quick reminder: exporting PNG launch cards with inline data URLs avoids every CORS canvas taint issue.",5890,204,29,43,88
