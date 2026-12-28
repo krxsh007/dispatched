@@ -654,7 +654,7 @@ export function PromoStudio({
               Go back to Capture to add a voice note or GitHub repo, or click below if your
               source is already ready.
             </p>
-            <div className="flex items-center gap-2 pt-2">
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
               <Button variant="outline" onClick={onBack}>
                 <ArrowLeft className="h-4 w-4" />
                 Back to Capture

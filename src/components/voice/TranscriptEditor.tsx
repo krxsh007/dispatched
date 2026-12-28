@@ -37,6 +37,7 @@ interface TranscriptEditorProps {
   onClear: () => void;
   onJumpToSource: (tab: "repo" | "screenshots") => void;
   onTeachVocabulary?: (misheard: string, correct: string) => void;
+  emptyStarters?: React.ReactNode;
   footer?: React.ReactNode;
 }
 
@@ -51,6 +52,7 @@ export function TranscriptEditor({
   onClear,
   onJumpToSource,
   onTeachVocabulary,
+  emptyStarters,
   footer,
 }: TranscriptEditorProps) {
   const [copied, setCopied] = React.useState(false);
@@ -186,6 +188,15 @@ export function TranscriptEditor({
             <span>
               Post-processing fell back to the raw transcript: {lastDictate.degraded}
             </span>
+          </div>
+        )}
+
+        {!cleanedIdea.trim() && !rawTranscript && !urlContext && emptyStarters && (
+          <div className="space-y-1.5">
+            <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+              Quick starters
+            </span>
+            {emptyStarters}
           </div>
         )}
 

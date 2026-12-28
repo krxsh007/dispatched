@@ -174,6 +174,8 @@ export function IngestionPanel({
             <button
               key={key}
               type="button"
+              aria-label={label}
+              title={label}
               onClick={() => {
                 setTab(key);
                 setError(null);

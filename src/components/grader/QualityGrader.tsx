@@ -108,6 +108,11 @@ export function QualityGrader({
   const [error, setError] = React.useState<string | null>(null);
 
   const [previousGrade, setPreviousGrade] = React.useState<PrismGrade | null>(null);
+  const [semanticMatch, setSemanticMatch] = React.useState<{
+    alignmentPercent: number;
+    topTopic: string;
+    model: string;
+  } | null>(null);
   const [undoSnapshot, setUndoSnapshot] = React.useState<{
     platform: PlatformKey;
     draft: XDraft | RedditDraft | LinkedInDraft | InstagramDraft;
@@ -118,6 +123,7 @@ export function QualityGrader({
   // Reset transient diff when user switches platform tab.
   React.useEffect(() => {
     setPreviousGrade(null);
+    setSemanticMatch(null);
     setUndoSnapshot(null);
     setError(null);
   }, [platform]);
@@ -162,8 +168,38 @@ export function QualityGrader({
     setError(null);
     setIsGrading(true);
     try {
-      const nextGrade = await callGrade(drafts);
+      const { text } = serializePlatformDraft(platform, drafts);
+      const shouldEmbed = Boolean(historicalTopTopics && historicalTopTopics.length > 0);
+      const [nextGrade, simPayload] = await Promise.all([
+        callGrade(drafts),
+        shouldEmbed
+          ? fetch("/api/token-factory", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                action: "similarity",
+                draftText: text,
+                referenceTexts: historicalTopTopics!.slice(0, 6),
+              }),
+            })
+              .then((res) => (res.ok ? res.json() : null))
+              .catch(() => null)
+          : Promise.resolve(null),
+      ]);
+
       onGradeChange(platform, nextGrade);
+      if (
+        simPayload &&
+        typeof simPayload.alignmentPercent === "number" &&
+        Array.isArray(simPayload.matches) &&
+        simPayload.matches[0]?.text
+      ) {
+        setSemanticMatch({
+          alignmentPercent: simPayload.alignmentPercent,
+          topTopic: String(simPayload.matches[0].text),
+          model: String(simPayload.model || "embeddinggemma-2"),
+        });
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not grade draft.");
     } finally {
@@ -341,6 +377,23 @@ export function QualityGrader({
                 direction="lower"
               />
             </div>
+
+            {semanticMatch && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <span className="font-medium text-foreground">Semantic match</span>
+                  <Badge variant="cobalt" className="font-mono text-[10px]">
+                    {semanticMatch.model}
+                  </Badge>
+                  <span className="truncate text-[11px] text-muted-foreground">
+                    Closest: &ldquo;{semanticMatch.topTopic}&rdquo;
+                  </span>
+                </div>
+                <span className="font-mono font-semibold text-foreground tabular-nums">
+                  {semanticMatch.alignmentPercent}%
+                </span>
+              </div>
+            )}
 
             {issueCount === 0 ? (
               <div className="flex items-center gap-2 rounded-xl border border-success/25 bg-success-soft px-3.5 py-2.5 text-xs font-medium text-success">

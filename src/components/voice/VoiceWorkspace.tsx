@@ -130,6 +130,7 @@ export function VoiceWorkspace() {
   const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
   const [voiceAgentOpen, setVoiceAgentOpen] = React.useState(false);
   const [latestAudioBlob, setLatestAudioBlob] = React.useState<Blob | null>(null);
+  const [loadingStarter, setLoadingStarter] = React.useState<string | null>(null);
   const [voiceProfiles, setVoiceProfiles] = React.useState<VoiceProfile[]>(
     BUILT_IN_VOICE_PROFILES
   );
@@ -543,6 +544,72 @@ export function VoiceWorkspace() {
     setError(null);
   };
 
+  const handleTrySampleVoice = async () => {
+    setError(null);
+    setLoadingStarter("voice");
+    try {
+      const res = await fetch("/samples/sample-voice-note.wav");
+      if (!res.ok) throw new Error("Could not load bundled sample voice note.");
+      const blob = await res.blob();
+      const file = new File([blob], "sample-voice-note.wav", { type: "audio/wav" });
+      await handleTranscribe(file);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load sample audio.");
+    } finally {
+      setLoadingStarter(null);
+    }
+  };
+
+  const handleTryTilExample = () => {
+    setError(null);
+    setSession((prev) => ({
+      ...prev,
+      postIntent: "til",
+      cleanedIdea:
+        "TIL on Sarvam 105B: setting reasoning_effort to null does not turn off reasoning tokens, so long structured JSON calls can silently return empty content. Switching reasoning_effort to \"none\" cut latency roughly in half and produced clean JSON every time.",
+      updatedAt: new Date().toISOString(),
+    }));
+  };
+
+  const handleTryCommitExample = async () => {
+    setError(null);
+    setLoadingStarter("commit");
+    setSourceTab("repo");
+    try {
+      const res = await fetch("/api/context", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          url: "https://github.com/krxsh007/dispatched/commit/dfb2f50",
+        }),
+      });
+      const payload = (await res.json().catch(() => null)) as
+        | UrlContext
+        | { error?: string }
+        | null;
+      if (!res.ok || !payload || !("url" in payload)) {
+        throw new Error(
+          payload && "error" in payload && payload.error
+            ? payload.error
+            : "Could not load sample GitHub commit."
+        );
+      }
+      setSession((prev) => ({
+        ...prev,
+        postIntent: "pr",
+        urlContext: payload,
+        cleanedIdea:
+          prev.cleanedIdea ||
+          `${payload.title}. Expanded Dispatched to handle Build, TIL, PR, and Tech Take posts while wiring all 11 Sarvam APIs behind dedicated server routes.`,
+        updatedAt: new Date().toISOString(),
+      }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load sample commit.");
+    } finally {
+      setLoadingStarter(null);
+    }
+  };
+
   const handleExportBackup = () => {
     const json = createWorkspaceBackupJson({
       session,
@@ -808,8 +875,8 @@ export function VoiceWorkspace() {
               <CardContent className="flex flex-1 flex-col justify-between gap-5">
                 {sourceTab === "voice" && (
                   <div className="space-y-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="inline-flex rounded-lg border border-border bg-muted/60 p-0.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="inline-flex shrink-0 rounded-lg border border-border bg-muted/60 p-0.5">
                         <button
                           type="button"
                           onClick={() => setCaptureTab("record")}
@@ -838,7 +905,7 @@ export function VoiceWorkspace() {
                         </button>
                       </div>
 
-                      <div className="inline-flex gap-1">
+                      <div className="inline-flex flex-wrap gap-1">
                         {MODE_OPTIONS.map((opt) => (
                           <button
                             key={opt.value}
@@ -846,7 +913,7 @@ export function VoiceWorkspace() {
                             onClick={() => setMode(opt.value)}
                             disabled={isProcessing || voiceEngine === "saaras"}
                             className={cn(
-                              "rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-40",
+                              "whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-40",
                               mode === opt.value
                                 ? "bg-primary-soft text-primary-soft-foreground"
                                 : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
@@ -972,6 +1039,34 @@ export function VoiceWorkspace() {
                 onClear={handleClear}
                 onJumpToSource={(tab) => setSourceTab(tab)}
                 onTeachVocabulary={handleTeachVocabulary}
+                emptyStarters={
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => void handleTrySampleVoice()}
+                      disabled={isProcessing || loadingStarter !== null}
+                      className="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50 cursor-pointer"
+                    >
+                      {loadingStarter === "voice" ? "Loading voice..." : "Try sample voice"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleTryTilExample}
+                      disabled={isProcessing || loadingStarter !== null}
+                      className="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50 cursor-pointer"
+                    >
+                      Try TIL note
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleTryCommitExample()}
+                      disabled={isProcessing || loadingStarter !== null}
+                      className="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50 cursor-pointer"
+                    >
+                      {loadingStarter === "commit" ? "Fetching commit..." : "Try GitHub commit"}
+                    </button>
+                  </div>
+                }
                 footer={
                   <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
                     {session.drafts && (
